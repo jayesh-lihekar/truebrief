@@ -1,2 +1,218 @@
-// Run all detectors and return candidates
-export {};
+import { CandidateSchema } from "../../shared/schemas.js";
+
+import { detectVagueCandidates } from "./vague.js";
+import { detectFeatureCandidates } from "./features.js";
+import { detectDateCandidates } from "./dates.js";
+import { detectMoneyCandidates } from "./money.js";
+import { detectPageCandidates } from "./pages.js";
+import { detectResponsibilityCandidates } from "./responsibilities.js";
+import { detectResponsibilityFieldMappingCandidates } from "./responsibilities.js";
+import { detectProjectDetailsCandidates } from "./project-details.js";
+
+const DETECTORS = Object.freeze([
+  {
+    id: "vague-detector",
+    detect: detectVagueCandidates,
+  },
+  {
+    id: "feature-detector",
+    detect: detectFeatureCandidates,
+  },
+  {
+    id: "date-detector",
+    detect: detectDateCandidates,
+  },
+  {
+    id: "money-detector",
+    detect: detectMoneyCandidates,
+  },
+  {
+    id: "page-scope-detector",
+    detect: detectPageCandidates,
+  },
+  {
+    id: "responsibility-detector",
+    detect: detectResponsibilityCandidates,
+  },
+  {
+    id: "responsibility-field-mapping-detector",
+    detect: detectResponsibilityFieldMappingCandidates,
+  },
+  {
+    id: "project-details-detector",
+    detect: detectProjectDetailsCandidates,
+  },
+]);
+
+export const DETECTOR_IDS = Object.freeze(
+  DETECTORS.map((detector) => detector.id)
+);
+
+function validateSource(source) {
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    throw new TypeError("A valid source object is required.");
+  }
+
+  if (typeof source.sourceId !== "string" || !source.sourceId.trim()) {
+    throw new Error("Source must contain a valid sourceId.");
+  }
+
+  if (typeof source.text !== "string" || source.text.length === 0) {
+    throw new Error("Source text cannot be empty.");
+  }
+
+  if (source.acceptedForAnalysis === false) {
+    return false;
+  }
+
+  if (
+    typeof source.matchingText === "string" &&
+    source.matchingText.length !== source.text.length
+  ) {
+    throw new Error("Matching text must preserve source length.");
+  }
+
+  return true;
+}
+
+function validateCandidate(candidate, detector, source) {
+  const parsed = CandidateSchema.safeParse(candidate);
+
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; ");
+
+    throw new Error(
+      `${detector.id} produced an invalid candidate: ${details}`
+    );
+  }
+
+  const validCandidate = parsed.data;
+
+  if (validCandidate.detectorId !== detector.id) {
+    throw new Error(
+      `${detector.id} returned a candidate with an incorrect detectorId.`
+    );
+  }
+
+  if (validCandidate.sourceId !== source.sourceId) {
+    throw new Error(
+      `${detector.id} returned a candidate for the wrong source.`
+    );
+  }
+
+  if (
+    validCandidate.start < 0 ||
+    validCandidate.end > source.text.length ||
+    validCandidate.end <= validCandidate.start
+  ) {
+    throw new Error(
+      `${detector.id} returned invalid source positions.`
+    );
+  }
+
+  const actualQuote = source.text.slice(
+    validCandidate.start,
+    validCandidate.end
+  );
+
+  if (actualQuote !== validCandidate.quote) {
+    throw new Error(
+      `${detector.id} returned a quote that does not match the original source.`
+    );
+  }
+
+  return validCandidate;
+}
+
+/**
+ * Runs all eight rule-based detectors for one source.
+ *
+ * Returns schema-validated candidates sorted by source position.
+ * It does not verify semantic truth or assign requirement labels.
+ */
+export function runAllDetectors(source) {
+  const accepted = validateSource(source);
+
+  if (!accepted) {
+    return [];
+  }
+
+  const candidates = [];
+  const candidateIds = new Set();
+
+  for (const detector of DETECTORS) {
+    const detected = detector.detect(source);
+
+    if (!Array.isArray(detected)) {
+      throw new Error(`${detector.id} did not return an array.`);
+    }
+
+    for (const candidate of detected) {
+      const validCandidate = validateCandidate(
+        candidate,
+        detector,
+        source
+      );
+
+      if (candidateIds.has(validCandidate.candidateId)) {
+        throw new Error(
+          `Duplicate candidateId detected: ${validCandidate.candidateId}`
+        );
+      }
+
+      candidateIds.add(validCandidate.candidateId);
+      candidates.push(validCandidate);
+    }
+  }
+
+  candidates.sort((a, b) =>
+    a.start - b.start ||
+    a.end - b.end ||
+    a.detectorId.localeCompare(b.detectorId) ||
+    a.candidateId.localeCompare(b.candidateId)
+  );
+
+  return candidates;
+}
+
+/**
+ * Runs all detectors over multiple source segments.
+ *
+ * Source IDs and candidate IDs must remain unique across the collection.
+ */
+export function runAllDetectorsForSources(sources) {
+  if (!Array.isArray(sources) || sources.length === 0) {
+    throw new Error("At least one source segment is required.");
+  }
+
+  const sourceIds = sources.map((source) => source?.sourceId);
+
+  if (
+    sourceIds.some(
+      (sourceId) =>
+        typeof sourceId !== "string" || !sourceId.trim()
+    )
+  ) {
+    throw new Error("Every source must contain a valid sourceId.");
+  }
+
+  if (new Set(sourceIds).size !== sourceIds.length) {
+    throw new Error("Source IDs must be unique.");
+  }
+
+  const candidates = sources.flatMap((source) =>
+    runAllDetectors(source)
+  );
+
+  const candidateIds = candidates.map(
+    (candidate) => candidate.candidateId
+  );
+
+  if (new Set(candidateIds).size !== candidateIds.length) {
+    throw new Error("Candidate IDs must be unique across all sources.");
+  }
+
+  return candidates;
+}

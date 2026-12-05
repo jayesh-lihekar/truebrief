@@ -1,2 +1,192 @@
-// Dates and durations
-export {};
+import { normaliseForMatching } from "../normalise.js";
+
+const MONTH_PATTERN =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|" +
+  "may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|" +
+  "sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+
+const MONTH_NUMBERS = Object.freeze({
+  jan: 1, feb: 2, mar: 3, apr: 4,
+  may: 5, jun: 6, jul: 7, aug: 8,
+  sep: 9, oct: 10, nov: 11, dec: 12,
+});
+
+const DEADLINE_CONTEXT =
+  /\b(?:deadline|due(?:\s+date)?|deliver(?:y|ed)?|finish(?:ed)?|complete(?:d|ion)?|launch|go\s+live|publish|ship|target(?:\s+date)?|by|before|no\s+later\s+than)\b/i;
+
+function toIsoDate(day, month, year) {
+  const d = Number(day);
+  const m = Number(month);
+  const y = Number(year);
+
+  if (
+    !Number.isInteger(d) ||
+    !Number.isInteger(m) ||
+    !Number.isInteger(y) ||
+    y < 1000 || y > 9999 ||
+    m < 1 || m > 12 ||
+    d < 1 || d > 31
+  ) {
+    return null;
+  }
+
+  const date = new Date(Date.UTC(y, m - 1, d));
+
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  ) {
+    return null;
+  }
+
+  return [
+    String(y).padStart(4, "0"),
+    String(m).padStart(2, "0"),
+    String(d).padStart(2, "0"),
+  ].join("-");
+}
+
+function getMonthNumber(monthName) {
+  return MONTH_NUMBERS[monthName.slice(0, 3).toLowerCase()] ?? null;
+}
+
+function getSentenceBounds(text, start, end) {
+  let left = start;
+  let right = end;
+
+  while (left > 0 && !/[.!?\n]/.test(text[left - 1])) {
+    left -= 1;
+  }
+
+  while (right < text.length && !/[.!?\n]/.test(text[right])) {
+    right += 1;
+  }
+
+  return { left, right };
+}
+
+function hasDeadlineContext(text, start, end) {
+  const bounds = getSentenceBounds(text, start, end);
+  return DEADLINE_CONTEXT.test(text.slice(bounds.left, bounds.right));
+}
+
+function stableHash(value) {
+  let hash = 2166136261;
+
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  return (hash >>> 0).toString(36);
+}
+
+function collectDateMatches(text) {
+  const found = [];
+
+  function collect(regex, getDateValue) {
+    for (const match of text.matchAll(regex)) {
+      const start = match.index;
+      const end = start + match[0].length;
+      const isoDate = getDateValue(match);
+
+      if (!isoDate) continue;
+      if (!hasDeadlineContext(text, start, end)) continue;
+
+      found.push({ start, end, isoDate });
+    }
+  }
+
+  // ISO: YYYY-MM-DD
+  collect(
+    /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g,
+    (match) => toIsoDate(match[3], match[2], match[1])
+  );
+
+  // Indian numeric dates: DD/MM/YYYY or DD-MM-YYYY
+  collect(
+    /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g,
+    (match) => toIsoDate(match[1], match[2], match[3])
+  );
+
+  // Day Month Year
+  const dayFirstRegex = new RegExp(
+    `\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_PATTERN})\\s+(\\d{4})\\b`,
+    "g"
+  );
+
+  collect(dayFirstRegex, (match) =>
+    toIsoDate(match[1], getMonthNumber(match[2]), match[3])
+  );
+
+  // Month Day, Year
+  const monthFirstRegex = new RegExp(
+    `\\b(${MONTH_PATTERN})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b`,
+    "g"
+  );
+
+  collect(monthFirstRegex, (match) =>
+    toIsoDate(match[2], getMonthNumber(match[1]), match[3])
+  );
+
+  found.sort((a, b) =>
+    a.start - b.start ||
+    (b.end - b.start) - (a.end - a.start)
+  );
+
+  const selected = [];
+
+  for (const match of found) {
+    const overlaps = selected.some(
+      (previous) =>
+        match.start < previous.end &&
+        match.end > previous.start
+    );
+
+    if (!overlaps) selected.push(match);
+  }
+
+  return selected.sort((a, b) => a.start - b.start);
+}
+
+export function detectDateCandidates(source) {
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    throw new TypeError("A valid source object is required.");
+  }
+
+  if (typeof source.sourceId !== "string" || !source.sourceId.trim()) {
+    throw new Error("Source must contain a valid sourceId.");
+  }
+
+  if (typeof source.text !== "string" || source.text.length === 0) {
+    throw new Error("Source text cannot be empty.");
+  }
+
+  if (source.acceptedForAnalysis === false) return [];
+
+  const matchingText =
+    typeof source.matchingText === "string"
+      ? source.matchingText
+      : normaliseForMatching(source.text);
+
+  if (matchingText.length !== source.text.length) {
+    throw new Error("Matching text must preserve source length.");
+  }
+
+  const matches = collectDateMatches(matchingText);
+  const sourceHash = stableHash(source.sourceId);
+
+  return matches.map((match, index) => ({
+    candidateId: `cand-date-${sourceHash}-${match.start}-${index}`,
+    fieldId: "deadline",
+    proposedValue: match.isoDate,
+    kind: "concrete",
+    sourceId: source.sourceId,
+    quote: source.text.slice(match.start, match.end),
+    start: match.start,
+    end: match.end,
+    detectorId: "date-detector",
+    origin: "rules",
+  }));
+}
