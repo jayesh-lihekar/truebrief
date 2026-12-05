@@ -104,12 +104,72 @@ function collectDateMatches(text) {
     (match) => toIsoDate(match[3], match[2], match[1])
   );
 
-  // Indian numeric dates: DD/MM/YYYY or DD-MM-YYYY
-  collect(
-    /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g,
-    (match) => toIsoDate(match[1], match[2], match[3])
-  );
+  // Numeric dates: infer order only when unambiguous.
+  const numericDateRegex = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g;
 
+  for (const match of text.matchAll(numericDateRegex)) {
+    const start = match.index;
+    const end = start + match[0].length;
+
+    if (!hasDeadlineContext(text, start, end)) continue;
+
+    const first = Number(match[1]);
+    const second = Number(match[2]);
+    const year = Number(match[3]);
+
+    if (
+      first < 1 || first > 31 ||
+      second < 1 || second > 31 ||
+      year < 1000 || year > 9999
+    ) {
+      continue;
+    }
+
+    let day;
+    let month;
+
+    if (first > 12 && second <= 12) {
+      // Day-first: 18/12/2026
+      day = first;
+      month = second;
+    } else if (first <= 12 && second > 12) {
+      // Month-first: 04/13/2026
+      month = first;
+      day = second;
+    } else if (first === second && first <= 12) {
+      // Both interpretations produce the same date.
+      day = first;
+      month = second;
+    } else if (first <= 12 && second <= 12) {
+      // Both interpretations are valid. Preserve ambiguity.
+      const dayFirstDate = toIsoDate(first, second, year);
+      const monthFirstDate = toIsoDate(second, first, year);
+
+      if (!dayFirstDate || !monthFirstDate) continue;
+
+      found.push({
+        start,
+        end,
+        isoDate: match[0],
+        kind: "vague",
+      });
+
+      continue;
+    } else {
+      continue;
+    }
+
+    const isoDate = toIsoDate(day, month, year);
+
+    if (isoDate) {
+      found.push({
+        start,
+        end,
+        isoDate,
+        kind: match.kind ?? "concrete",
+      });
+    }
+  }
   // Day Month Year
   const dayFirstRegex = new RegExp(
     `\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_PATTERN})\\s+(\\d{4})\\b`,
@@ -181,7 +241,7 @@ export function detectDateCandidates(source) {
     candidateId: `cand-date-${sourceHash}-${match.start}-${index}`,
     fieldId: "deadline",
     proposedValue: match.isoDate,
-    kind: "concrete",
+    kind: match.kind ?? "concrete",
     sourceId: source.sourceId,
     quote: source.text.slice(match.start, match.end),
     start: match.start,

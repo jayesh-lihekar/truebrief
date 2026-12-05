@@ -23,20 +23,71 @@ describe("TrueBrief Date Detector", () => {
     expect(result[0].quote).toBe("2026-12-08");
   });
 
-  it("detects Indian DD/MM/YYYY dates", () => {
+  it("detects unambiguous day-first slash dates", () => {
     const result = detectDateCandidates(
-      makeSource("The project deadline is 08/12/2026.")
+      makeSource("The project deadline is 18/12/2026.")
     );
-    expect(result[0].proposedValue).toBe("2026-12-08");
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("2026-12-18");
+    expect(result[0].kind).toBe("concrete");
   });
 
-  it("detects Indian DD-MM-YYYY dates", () => {
+  it("detects unambiguous day-first hyphen dates", () => {
     const result = detectDateCandidates(
-      makeSource("The launch deadline is 08-12-2026.")
+      makeSource("The launch deadline is 18-12-2026.")
     );
-    expect(result[0].proposedValue).toBe("2026-12-08");
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("2026-12-18");
+    expect(result[0].kind).toBe("concrete");
   });
 
+  it("marks ambiguous slash dates as vague", () => {
+    const source = makeSource(
+      "The delivery deadline is 04/03/2026."
+    );
+
+    const result = detectDateCandidates(source);
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("04/03/2026");
+    expect(result[0].kind).toBe("vague");
+    expect(result[0].quote).toBe("04/03/2026");
+    expect(source.text.slice(result[0].start, result[0].end))
+      .toBe(result[0].quote);
+    expect(CandidateSchema.safeParse(result[0]).success).toBe(true);
+  });
+
+  it("marks ambiguous hyphen dates as vague", () => {
+    const result = detectDateCandidates(
+      makeSource("The delivery deadline is 04-03-2026.")
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("04-03-2026");
+    expect(result[0].kind).toBe("vague");
+  });
+
+  it("detects unambiguous month-first numeric dates", () => {
+    const result = detectDateCandidates(
+      makeSource("The delivery deadline is 04/13/2026.")
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("2026-04-13");
+    expect(result[0].kind).toBe("concrete");
+  });
+
+  it("detects numeric dates when both components are identical", () => {
+    const result = detectDateCandidates(
+      makeSource("The delivery deadline is 04/04/2026.")
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("2026-04-04");
+    expect(result[0].kind).toBe("concrete");
+  });
   it("detects day-first month-name dates", () => {
     const result = detectDateCandidates(
       makeSource("Delivery deadline: 8 December 2026.")
