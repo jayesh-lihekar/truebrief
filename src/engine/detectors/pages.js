@@ -1,0 +1,2 @@
+// Pages and scope
+export {};

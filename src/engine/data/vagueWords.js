@@ -1,0 +1,2 @@
+// Vague-word dictionary
+export {};

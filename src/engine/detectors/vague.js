@@ -1,0 +1,2 @@
+// Vague-word flags
+export {};
