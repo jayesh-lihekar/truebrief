@@ -1,5 +1,5 @@
 import { VAGUE_TERMS } from "../data/vagueWords.js";
-import { normaliseForMatching } from "../normalise.js";
+import { findWhitespaceFlexibleTermPositions, normaliseForMatching } from "../normalise.js";
 
 /**
  * Checks whether a character is part of an English word.
@@ -13,35 +13,14 @@ function isWordCharacter(character) {
  * Substrings inside larger words are ignored.
  */
 function findTermPositions(text, term) {
-  const matches = [];
-  let cursor = 0;
+  const positions = findWhitespaceFlexibleTermPositions(text, term);
 
-  while (cursor < text.length) {
-    const start = text.indexOf(term, cursor);
-
-    if (start === -1) {
-      break;
-    }
-
-    const end = start + term.length;
-
+  return positions.filter(({ start, end }) => {
     const before = start > 0 ? text[start - 1] : "";
     const after = end < text.length ? text[end] : "";
 
-    const leftBoundary =
-      !isWordCharacter(term[0]) || !isWordCharacter(before);
-
-    const rightBoundary =
-      !isWordCharacter(term[term.length - 1]) || !isWordCharacter(after);
-
-    if (leftBoundary && rightBoundary) {
-      matches.push({ start, end });
-    }
-
-    cursor = start + 1;
-  }
-
-  return matches;
+    return !isWordCharacter(before) && !isWordCharacter(after);
+  });
 }
 
 /**

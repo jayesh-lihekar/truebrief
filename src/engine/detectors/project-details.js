@@ -1,4 +1,4 @@
-import { normaliseForMatching } from "../normalise.js";
+import { findWhitespaceFlexibleTermPositions, normaliseForMatching } from "../normalise.js";
 
 const DETECTOR_ID = "project-details-detector";
 
@@ -105,13 +105,13 @@ const SUPPORT_REGEX = new RegExp(
 );
 
 const DEFINITION_REGEXES = Object.freeze([
-  /\b(?:definition of done|acceptance criteria|sign[- ]off criteria)\s*(?::|is|are)?\s*[^.!?;\n]{3,180}/gi,
+  /\b(?:definition\s+of\s+done|acceptance\s+criteria|sign(?:-|\s+)off\s+criteria)\s*(?::|is|are)?\s*[^.!?;\n]{3,180}/gi,
   /\b(?:done|complete|completed|accepted|signed off)\s+(?:when|once|after)\s+[^.!?;\n]{3,180}/gi,
 ]);
 
 const AUDIENCE_REGEXES = Object.freeze([
-  /\b(?:target audience|intended audience|primary audience|target users?|intended users?)\s*(?:(?:is|are)\s+|:\s*)[^.!?;\n]{2,100}/gi,
-  /\b(?:designed for|aimed at|intended for)\s+[^.!?;\n]{2,100}/gi,
+  /\b(?:target\s+audience|intended\s+audience|primary\s+audience|target\s+users?|intended\s+users?)\s*(?:(?:is|are)\s+|:\s*)[^.!?;\n]{2,100}/gi,
+  /\b(?:designed\s+for|aimed\s+at|intended\s+for)\s+[^.!?;\n]{2,100}/gi,
 ]);
 
 const COLOR_WORD =
@@ -143,26 +143,14 @@ function isWordCharacter(character) {
 }
 
 function findTermPositions(text, term) {
-  const positions = [];
-  let cursor = 0;
+  const positions = findWhitespaceFlexibleTermPositions(text, term);
 
-  while (cursor < text.length) {
-    const start = text.indexOf(term, cursor);
-
-    if (start === -1) break;
-
-    const end = start + term.length;
+  return positions.filter(({ start, end }) => {
     const before = start > 0 ? text[start - 1] : "";
     const after = end < text.length ? text[end] : "";
 
-    if (!isWordCharacter(before) && !isWordCharacter(after)) {
-      positions.push({ start, end });
-    }
-
-    cursor = start + 1;
-  }
-
-  return positions;
+    return !isWordCharacter(before) && !isWordCharacter(after);
+  });
 }
 
 function stableHash(value) {
@@ -177,7 +165,7 @@ function stableHash(value) {
 }
 
 function getCandidateKind(quote) {
-  return /\b(?:may|might|could|possibly|perhaps|maybe|considering|thinking about|would like)\b/i.test(
+  return /\b(?:may|might|could|possibly|perhaps|maybe|considering|thinking\s+about|would\s+like)\b/i.test(
     quote
   )
     ? "hedge"
@@ -186,7 +174,7 @@ function getCandidateKind(quote) {
 
 function isLikelyAudiencePhrase(quote) {
   const detail = quote.replace(
-    /^\s*(?:designed for|aimed at|intended for)\s+/i,
+    /^\s*(?:designed\s+for|aimed\s+at|intended\s+for)\s+/i,
     ""
   ).trim();
 

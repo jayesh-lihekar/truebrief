@@ -161,3 +161,25 @@ describe("project details detector", () => {
     ).toBe(true);
   });
 });
+
+describe("C8 whitespace-flexible project detail matching", () => {
+  it("detects target audience across newline and repeated spaces", () => {
+    const examples = [
+      "The target\naudience is independent restaurant owners.",
+      "The target  audience is independent restaurant owners.",
+    ];
+
+    for (const text of examples) {
+      const candidates = candidatesFor(text);
+
+      const candidate = candidates.find(
+        (item) => item.fieldId === "targetAudience"
+      );
+
+      expect(candidate).toBeDefined();
+      expect(candidate.quote).toContain("audience");
+      expect(text.slice(candidate.start, candidate.end))
+        .toBe(candidate.quote);
+    }
+  });
+});

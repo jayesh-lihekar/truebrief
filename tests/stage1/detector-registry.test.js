@@ -220,3 +220,32 @@ describe("TrueBrief Central Detector Registry", () => {
     ).toThrow("Matching text must preserve source length.");
   });
 });
+
+describe("C8 whitespace-flexible feature matching", () => {
+  it("detects contact form across newline and repeated spaces", () => {
+    const examples = [
+      { text: "Need a contact\nform.", quote: "contact\nform" },
+      { text: "Need a contact  form.", quote: "contact  form" },
+    ];
+
+    for (const [index, example] of examples.entries()) {
+      const source = makeSource(example.text, {
+        sourceId: `c8-feature-${index}`,
+      });
+
+      const candidates = runAllDetectors(source);
+
+      const candidate = candidates.find(
+        (item) =>
+          item.detectorId === "feature-detector" &&
+          item.fieldId === "features" &&
+          item.proposedValue === "Contact form"
+      );
+
+      expect(candidate).toBeDefined();
+      expect(candidate.quote).toBe(example.quote);
+      expect(example.text.slice(candidate.start, candidate.end))
+        .toBe(candidate.quote);
+    }
+  });
+});

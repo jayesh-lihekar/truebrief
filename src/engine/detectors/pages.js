@@ -1,4 +1,4 @@
-import { normaliseForMatching } from "../normalise.js";
+import { findWhitespaceFlexibleTermPositions, normaliseForMatching } from "../normalise.js";
 
 const PAGE_DEFINITIONS = Object.freeze([
   { canonical: "Home page", aliases: ["homepage", "home page"] },
@@ -127,15 +127,13 @@ function isWordCharacter(character) {
 }
 
 function findAliasPositions(text, alias) {
-  const matches = [];
-  let cursor = 0;
+  if (!alias) {
+    return [];
+  }
 
-  while (cursor < text.length) {
-    const start = text.indexOf(alias, cursor);
+  const positions = findWhitespaceFlexibleTermPositions(text, alias);
 
-    if (start === -1) break;
-
-    const end = start + alias.length;
+  return positions.filter(({ start, end }) => {
     const before = start > 0 ? text[start - 1] : "";
     const after = end < text.length ? text[end] : "";
 
@@ -146,14 +144,8 @@ function findAliasPositions(text, alias) {
       !isWordCharacter(alias[alias.length - 1]) ||
       !isWordCharacter(after);
 
-    if (leftBoundary && rightBoundary) {
-      matches.push({ start, end });
-    }
-
-    cursor = start + 1;
-  }
-
-  return matches;
+    return leftBoundary && rightBoundary;
+  });
 }
 
 function parsePageCount(value) {

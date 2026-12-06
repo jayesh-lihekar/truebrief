@@ -326,3 +326,25 @@ describe("Page range regression — C1", () => {
     expect(result[0].quote).toBe("5-page");
   });
 });
+
+describe("C8 whitespace-flexible page matching", () => {
+  it("detects About Us page across newline and repeated spaces", () => {
+    const examples = [
+      { text: "Add an About\nUs page.", quote: "About\nUs page" },
+      { text: "Add an About  Us page.", quote: "About  Us page" },
+    ];
+
+    for (const example of examples) {
+      const result = detectPageCandidates(makeSource(example.text));
+
+      const candidate = result.find(
+        (item) => item.proposedValue === "About page"
+      );
+
+      expect(candidate).toBeDefined();
+      expect(candidate.quote).toBe(example.quote);
+      expect(example.text.slice(candidate.start, candidate.end))
+        .toBe(candidate.quote);
+    }
+  });
+});

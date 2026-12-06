@@ -245,3 +245,28 @@ describe("Vague candidate identity across sources", () => {
     expect(first[0].candidateId).not.toBe(second[0].candidateId);
   });
 });
+
+describe("C8 whitespace-flexible vague phrase matching", () => {
+  it("detects as soon as possible across newline and repeated spaces", () => {
+    const examples = [
+      "Finish the project as soon\nas possible.",
+      "Finish the project as soon  as possible.",
+    ];
+
+    for (const text of examples) {
+      const source = makeSource(text);
+      const candidates = detectVagueCandidates(source);
+
+      const candidate = candidates.find(
+        (item) =>
+          item.fieldId === "deadline" &&
+          item.quote.toLowerCase().startsWith("as soon")
+      );
+
+      expect(candidate).toBeDefined();
+      expect(candidate.quote).toBe(
+        text.slice(candidate.start, candidate.end)
+      );
+    }
+  });
+});
