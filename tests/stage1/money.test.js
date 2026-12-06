@@ -456,3 +456,40 @@ describe("Money range regression - C5", () => {
     expect(CandidateSchema.safeParse(result[0]).success).toBe(true);
   });
 });
+
+describe("C9 multiline budget context", () => {
+  it("detects an amount when the budget label is on the previous line", () => {
+    const text = "Project budget:\n50000";
+
+    const source = normaliseSource({
+      sourceId: "c9-budget-next-line",
+      sourceType: "original",
+      sequence: 0,
+      text,
+      acceptedForAnalysis: true,
+    });
+
+    const candidates = detectMoneyCandidates(source);
+    const candidate = candidates.find(
+      (item) => item.quote === "50000"
+    );
+
+    expect(candidate).toBeDefined();
+    expect(text.slice(candidate.start, candidate.end))
+      .toBe(candidate.quote);
+  });
+
+  it("does not carry budget context across a blank line", () => {
+    const text = "Project budget:\n\n50000";
+
+    const source = normaliseSource({
+      sourceId: "c9-budget-blank-line",
+      sourceType: "original",
+      sequence: 0,
+      text,
+      acceptedForAnalysis: true,
+    });
+
+    expect(detectMoneyCandidates(source)).toHaveLength(0);
+  });
+});

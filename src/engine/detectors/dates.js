@@ -52,14 +52,62 @@ function getMonthNumber(monthName) {
 }
 
 function getSentenceBounds(text, start, end) {
+  function isBlankLineAt(newlineIndex) {
+    let previous = newlineIndex - 1;
+
+    while (
+      previous >= 0 &&
+      /[ \t\r]/.test(text[previous])
+    ) {
+      previous -= 1;
+    }
+
+    if (previous >= 0 && text[previous] === "\n") {
+      return true;
+    }
+
+    let next = newlineIndex + 1;
+
+    while (
+      next < text.length &&
+      /[ \t\r]/.test(text[next])
+    ) {
+      next += 1;
+    }
+
+    return next < text.length && text[next] === "\n";
+  }
+
   let left = start;
   let right = end;
 
-  while (left > 0 && !/[.!?\n]/.test(text[left - 1])) {
+  while (left > 0) {
+    const character = text[left - 1];
+
+    if (/[.!?]/.test(character)) break;
+
+    if (
+      character === "\n" &&
+      isBlankLineAt(left - 1)
+    ) {
+      break;
+    }
+
     left -= 1;
   }
 
-  while (right < text.length && !/[.!?\n]/.test(text[right])) {
+  while (right < text.length) {
+    const character = text[right];
+
+    if (/[.!?]/.test(character)) break;
+
+    if (
+      character === "\n" &&
+      isBlankLineAt(right)
+    ) {
+      break;
+    }
+
     right += 1;
   }
 

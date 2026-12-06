@@ -273,3 +273,40 @@ describe("TrueBrief Date Detector", () => {
     })).toThrow("Matching text must preserve source length.");
   });
 });
+
+describe("C9 multiline deadline context", () => {
+  it("detects a date when the deadline label is on the previous line", () => {
+    const text = "Project deadline:\n31 March 2027";
+
+    const source = normaliseSource({
+      sourceId: "c9-date-next-line",
+      sourceType: "original",
+      sequence: 0,
+      text,
+      acceptedForAnalysis: true,
+    });
+
+    const candidates = detectDateCandidates(source);
+    const candidate = candidates.find(
+      (item) => item.quote === "31 March 2027"
+    );
+
+    expect(candidate).toBeDefined();
+    expect(text.slice(candidate.start, candidate.end))
+      .toBe(candidate.quote);
+  });
+
+  it("does not carry deadline context across a blank line", () => {
+    const text = "Project deadline:\n\n31 March 2027";
+
+    const source = normaliseSource({
+      sourceId: "c9-date-blank-line",
+      sourceType: "original",
+      sequence: 0,
+      text,
+      acceptedForAnalysis: true,
+    });
+
+    expect(detectDateCandidates(source)).toHaveLength(0);
+  });
+});
