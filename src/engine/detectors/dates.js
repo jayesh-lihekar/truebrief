@@ -85,7 +85,7 @@ function stableHash(value) {
 function collectDateMatches(text) {
   const found = [];
 
-  function collect(regex, getDateValue) {
+  function collect(regex, getDateValue, options = {}) {
     for (const match of text.matchAll(regex)) {
       const start = match.index;
       const end = start + match[0].length;
@@ -94,7 +94,7 @@ function collectDateMatches(text) {
       if (!isoDate) continue;
       if (!hasDeadlineContext(text, start, end)) continue;
 
-      found.push({ start, end, isoDate });
+      found.push({ start, end, isoDate, ...options });
     }
   }
 
@@ -189,6 +189,30 @@ function collectDateMatches(text) {
   collect(monthFirstRegex, (match) =>
     toIsoDate(match[2], getMonthNumber(match[1]), match[3])
   );
+  // Yearless month-name dates.
+  // Preserve the exact wording. Never invent a year.
+  const dayFirstYearlessRegex = new RegExp(
+    `\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_PATTERN})\\b(?!\\s+\\d{4})`,
+    "g"
+  );
+
+  collect(
+    dayFirstYearlessRegex,
+    (match) => match[0],
+    { preserveOriginal: true }
+  );
+
+  const monthFirstYearlessRegex = new RegExp(
+    `\\b(${MONTH_PATTERN})\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*,?\\s+\\d{4})`,
+    "g"
+  );
+
+  collect(
+    monthFirstYearlessRegex,
+    (match) => match[0],
+    { preserveOriginal: true }
+  );
+
 
   found.sort((a, b) =>
     a.start - b.start ||
@@ -240,7 +264,9 @@ export function detectDateCandidates(source) {
   return matches.map((match, index) => ({
     candidateId: `cand-date-${sourceHash}-${match.start}-${index}`,
     fieldId: "deadline",
-    proposedValue: match.isoDate,
+    proposedValue: match.preserveOriginal
+      ? source.text.slice(match.start, match.end)
+      : match.isoDate,
     kind: match.kind ?? "concrete",
     sourceId: source.sourceId,
     quote: source.text.slice(match.start, match.end),

@@ -157,13 +157,47 @@ describe("TrueBrief Date Detector", () => {
     expect(result).toEqual([]);
   });
 
-  it("does not guess yearless dates", () => {
-    const result = detectDateCandidates(
-      makeSource("The deadline is 8 December.")
-    );
-    expect(result).toEqual([]);
+  it("detects yearless day-first dates without inventing a year", () => {
+    const source = makeSource("Please deliver by 20 December.");
+    const result = detectDateCandidates(source);
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("20 December");
+    expect(result[0].kind).toBe("concrete");
+    expect(result[0].quote).toBe("20 December");
+    expect(source.text.slice(result[0].start, result[0].end))
+      .toBe(result[0].quote);
   });
 
+  it("detects yearless month-first dates", () => {
+    const result = detectDateCandidates(
+      makeSource("Deadline: December 20.")
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("December 20");
+    expect(result[0].kind).toBe("concrete");
+    expect(result[0].quote).toBe("December 20");
+  });
+
+  it("detects abbreviated yearless month names", () => {
+    const result = detectDateCandidates(
+      makeSource("Complete before 15 Jan.")
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("15 Jan");
+    expect(result[0].kind).toBe("concrete");
+  });
+
+  it("does not partially extract yearless dates from full-year dates", () => {
+    const result = detectDateCandidates(
+      makeSource("Delivery deadline: 8 December 2026.")
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].proposedValue).toBe("2026-12-08");
+  });
   it("does not resolve relative dates without a reference date", () => {
     const result = detectDateCandidates(
       makeSource("The deadline is next Friday.")
