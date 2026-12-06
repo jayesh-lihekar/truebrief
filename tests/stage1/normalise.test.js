@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   normaliseForMatching,
+  findWhitespaceFlexibleTermPositions,
   normaliseText,
   normaliseSource,
   normaliseSources,
@@ -183,5 +184,25 @@ describe("TrueBrief Normalisation Engine", () => {
       sequence: 0,
       text: "A project request.",
     })).toThrow("sourceType must be original or reply.");
+  });
+});
+
+describe("C8 whitespace-flexible matching", () => {
+  it("matches phrases across newlines and repeated spaces without changing offsets", () => {
+    const text = "Need a contact\nform and a contact  form.";
+    const matchingText = normaliseForMatching(text);
+
+    const positions = findWhitespaceFlexibleTermPositions(
+      matchingText,
+      "contact form"
+    );
+
+    expect(positions).toHaveLength(2);
+
+    expect(text.slice(positions[0].start, positions[0].end))
+      .toBe("contact\nform");
+
+    expect(text.slice(positions[1].start, positions[1].end))
+      .toBe("contact  form");
   });
 });

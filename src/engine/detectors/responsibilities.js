@@ -1,4 +1,4 @@
-import { normaliseForMatching } from "../normalise.js";
+import { findWhitespaceFlexibleTermPositions, normaliseForMatching } from "../normalise.js";
 
 const RESOURCE_DEFINITIONS = Object.freeze([
   {
@@ -193,35 +193,45 @@ function isWordCharacter(character) {
 }
 
 function findTermPositions(text, term) {
-  const positions = [];
-  let cursor = 0;
+  const positions = findWhitespaceFlexibleTermPositions(text, term);
 
-  while (cursor < text.length) {
-    const start = text.indexOf(term, cursor);
-
-    if (start === -1) break;
-
-    const end = start + term.length;
+  return positions.filter(({ start, end }) => {
     const before = start > 0 ? text[start - 1] : "";
     const after = end < text.length ? text[end] : "";
 
-    const leftBoundary = !isWordCharacter(before);
-    const rightBoundary = !isWordCharacter(after);
-
-    if (leftBoundary && rightBoundary) {
-      positions.push({ start, end });
-    }
-
-    cursor = start + 1;
-  }
-
-  return positions;
+    return !isWordCharacter(before) && !isWordCharacter(after);
+  });
 }
-
 function getSentenceStart(text, position) {
   let start = position;
 
-  while (start > 0 && !/[.!?;\n]/.test(text[start - 1])) {
+  while (start > 0) {
+    const previousCharacter = text[start - 1];
+
+    if (/[.!?;]/.test(previousCharacter)) {
+      break;
+    }
+
+    // A single newline is whitespace.
+    // A blank line separates paragraphs.
+    if (previousCharacter === "\n") {
+      let previousLineCharacter = start - 2;
+
+      while (
+        previousLineCharacter >= 0 &&
+        /[ \t\r]/.test(text[previousLineCharacter])
+      ) {
+        previousLineCharacter -= 1;
+      }
+
+      if (
+        previousLineCharacter >= 0 &&
+        text[previousLineCharacter] === "\n"
+      ) {
+        break;
+      }
+    }
+
     start -= 1;
   }
 

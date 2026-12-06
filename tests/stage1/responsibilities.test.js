@@ -309,3 +309,19 @@ describe("Responsibility clause attribution regression - C2", () => {
     }
   });
 });
+
+describe("C8 whitespace-flexible responsibility matching", () => {
+  it("detects a multi-word action across a newline", () => {
+    const text = "The agency will take\ncare of hosting.";
+    const source = makeSource(text);
+    const candidates = detectResponsibilityCandidates(source);
+
+    const candidate = candidates.find(
+      (item) => item.quote.includes("take\ncare of hosting")
+    );
+
+    expect(candidate).toBeDefined();
+    expect(text.slice(candidate.start, candidate.end))
+      .toBe(candidate.quote);
+  });
+});

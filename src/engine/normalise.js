@@ -13,7 +13,7 @@ import {
  * - Curly double quotes to straight double quotes
  * - Non-breaking spaces to ordinary spaces
  *
- * Whitespace is NOT collapsed.
+ * Whitespace is preserved; phrase matching accepts whitespace runs.
  * Original source text is never modified.
  */
 export function normaliseForMatching(text) {
@@ -62,6 +62,64 @@ export function normaliseForMatching(text) {
  * Normalise one text value.
  * Returns the original text and a same-length matching view.
  */
+function isAsciiWordCharacterForMatching(character) {
+  return Boolean(character && /[a-z0-9]/i.test(character));
+}
+
+function escapeRegexForMatching(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Find whole-term matches while accepting any whitespace run
+ * between words. Matching positions remain UTF-16 offsets into
+ * the original source because no text is collapsed or removed.
+ */
+export function findWhitespaceFlexibleTermPositions(text, term) {
+  if (typeof text !== "string" || typeof term !== "string") {
+    throw new TypeError("Text and term must be strings.");
+  }
+
+  const normalizedTerm = normaliseForMatching(term).trim();
+
+  if (!normalizedTerm) {
+    return [];
+  }
+
+  const words = normalizedTerm.split(/\s+/);
+  const pattern = words.map(escapeRegexForMatching).join("\\s+");
+
+  const expression = new RegExp(pattern, "g");
+  const positions = [];
+
+  let match;
+
+  while ((match = expression.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+
+    const before = start > 0 ? text[start - 1] : "";
+    const after = end < text.length ? text[end] : "";
+
+    const leftBoundary =
+      !isAsciiWordCharacterForMatching(normalizedTerm[0]) ||
+      !isAsciiWordCharacterForMatching(before);
+
+    const rightBoundary =
+      !isAsciiWordCharacterForMatching(
+        normalizedTerm[normalizedTerm.length - 1]
+      ) ||
+      !isAsciiWordCharacterForMatching(after);
+
+    if (leftBoundary && rightBoundary) {
+      positions.push({ start, end });
+    }
+
+    expression.lastIndex = start + 1;
+  }
+
+  return positions;
+}
 export function normaliseText(text) {
   if (typeof text !== "string") {
     throw new TypeError("Input text must be a string.");
