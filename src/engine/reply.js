@@ -119,9 +119,7 @@ export function processReply(input) {
     );
   }
 
-  // originalRequest is a source object, not a string.
   const originalRequest = briefState.originalRequest;
-
   const analysisOriginal =
     briefState.currentAnalysis.sourceSegments.find(
       (source) => source.sourceType === "original"
@@ -141,16 +139,12 @@ export function processReply(input) {
 
   const sourceId = createId("source-reply");
   const replyId = createId("reply");
-
   let matchedFieldId = null;
-  let matchConfirmed = false;
-  let status = "pending_confirmation";
 
   if (newReply.questionId) {
     const matchedQuestion =
       briefState.currentAnalysis.questions.find(
-        (question) =>
-          question.questionId === newReply.questionId
+        (question) => question.questionId === newReply.questionId
       );
 
     if (!matchedQuestion) {
@@ -176,9 +170,8 @@ export function processReply(input) {
       );
     }
 
+    // A linked question identifies the field; it does not count as user approval.
     matchedFieldId = matchedQuestion.fieldId;
-    matchConfirmed = true;
-    status = "accepted";
   } else {
     matchedFieldId = inferReplyField(
       newReply.text,
@@ -193,73 +186,23 @@ export function processReply(input) {
     text: newReply.text,
     questionId: newReply.questionId ?? null,
     matchedFieldId,
-    matchConfirmed,
-    status,
+    matchConfirmed: false,
+    status: "pending_confirmation",
   });
 
-  // Unlinked replies remain pending and cannot alter the brief.
-  if (reply.status !== "accepted") {
-    const nextVersion = briefState.version + 1;
-
-    // A pending reply updates the brief state version,
-    // but does not alter the accepted requirement analysis.
-    const analysis = {
-      ...briefState.currentAnalysis,
-      analysisId: createId("analysis"),
-      version: nextVersion,
-    };
-
-    const changeList = ChangeListSchema.parse({
-      fromVersion: briefState.version,
-      toVersion: nextVersion,
-      events: [],
-    });
-
-    return ReplyResponseSchema.parse({
-      reply,
-      analysis,
-      changeList,
-    });
-  }
-
-  const sources = [
-    {
-      ...originalRequest,
-      sourceType: "original",
-      sequence: 0,
-      acceptedForAnalysis: true,
-    },
-
-    ...briefState.replies.map((previousReply, index) => ({
-      sourceId: previousReply.sourceId,
-      sourceType: "reply",
-      sequence: index + 1,
-      text: previousReply.text,
-      acceptedForAnalysis:
-        previousReply.status === "accepted",
-    })),
-
-    {
-      sourceId: reply.sourceId,
-      sourceType: "reply",
-      sequence: briefState.replies.length + 1,
-      text: reply.text,
-      acceptedForAnalysis: true,
-    },
-  ];
-
-  const normalizedSources = normaliseSources(sources);
-
-  const analysis = analyzeSources(normalizedSources, {
+  // Submission records the reply only. Requirements are recalculated after explicit acceptance.
+  const nextVersion = briefState.version + 1;
+  const analysis = {
+    ...briefState.currentAnalysis,
     analysisId: createId("analysis"),
-    briefId: briefState.briefId,
-    version: briefState.version + 1,
-  });
+    version: nextVersion,
+  };
 
-  const changeList = buildChangeList(
-    briefState.currentAnalysis,
-    analysis
-  );
+  const changeList = ChangeListSchema.parse({
+    fromVersion: briefState.version,
+    toVersion: nextVersion,
+    events: [],
+  });
 
   return ReplyResponseSchema.parse({
     reply,

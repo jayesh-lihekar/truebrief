@@ -104,30 +104,16 @@ export default function ReplyPanel({
           ? questionId
           : null;
 
-      // Submit through the pending path for every reply. Keep any selected
-      // question link locally so the confirmation endpoint can validate it
-      // when the user explicitly accepts the reply.
       const result = await submitReply({
         briefState: workingState,
         newReply: {
           text: replyText.trim(),
-          questionId: null,
+          questionId: linkedQuestionId,
         },
       });
 
-      const linkedQuestion = linkedQuestionId
-        ? workingState.currentAnalysis.questions.find(
-            (question) => question.questionId === linkedQuestionId
-          )
-        : null;
-      const pendingReply = {
-        ...result.reply,
-        questionId: linkedQuestionId,
-        matchedFieldId:
-          linkedQuestion?.fieldId || result.reply.matchedFieldId || null,
-        matchConfirmed: false,
-        status: "pending_confirmation",
-      };
+      // The API returns the authoritative pending reply, including its question link.
+      const pendingReply = result.reply;
 
       const nextState = {
         ...workingState,

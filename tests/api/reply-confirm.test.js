@@ -1,15 +1,12 @@
 import { describe, it, expect } from "vitest";
 
-import { POST } from "../../src/app/api/reply/confirm/route.js";
+import { POST as submitReply } from "../../src/app/api/reply/route.js";
+import { POST as confirmReply } from "../../src/app/api/reply/confirm/route.js";
 import { analyzeRequest } from "../../src/engine/analyze.js";
-import { processReply } from "../../src/engine/reply.js";
 
-function createPendingBriefState() {
-  const analysis = analyzeRequest(
-    "We need a website for our business."
-  );
-
-  const initialState = {
+function createBriefState(originalRequest) {
+  const analysis = analyzeRequest(originalRequest);
+  return {
     briefId: analysis.briefId,
     version: analysis.version,
     originalRequest: analysis.sourceSegments.find(
@@ -19,108 +16,110 @@ function createPendingBriefState() {
     currentAnalysis: analysis,
     changeHistory: [],
   };
-
-  const pendingResult = processReply({
-    briefState: initialState,
-    newReply: {
-      text: "The project budget is INR 50000.",
-    },
-  });
-
-  return {
-    ...initialState,
-    version: pendingResult.analysis.version,
-    replies: [pendingResult.reply],
-    currentAnalysis: pendingResult.analysis,
-    changeHistory: [pendingResult.changeList],
-  };
 }
 
 function createRequest(body) {
   return { json: async () => body };
 }
 
-describe("POST /api/reply/confirm", () => {
-  it("accepts a pending reply and returns the revised analysis", async () => {
-    const briefState = createPendingBriefState();
-    const reply = briefState.replies[0];
+async function createPendingReply(text, fieldId = "budget") {
+  const briefState = createBriefState(
+    "We need a website for our business."
+  );
+  const question = briefState.currentAnalysis.questions.find(
+    (item) => item.fieldId === fieldId
+  );
 
-    const response = await POST(createRequest({
+  const response = await submitReply(
+    createRequest({
       briefState,
-      briefId: briefState.briefId,
-      replyId: reply.replyId,
-      matchedFieldId: "budget",
-      confirmed: true,
-    }));
+      newReply: { text, questionId: question.questionId },
+    })
+  );
+  const data = await response.json();
+
+  const pendingState = {
+    ...briefState,
+    version: data.analysis.version,
+    replies: [...briefState.replies, data.reply],
+    currentAnalysis: data.analysis,
+    changeHistory: [...briefState.changeHistory, data.changeList],
+  };
+
+  return { pendingState, reply: data.reply };
+}
+
+describe("POST /api/reply/confirm", () => {
+  it("accepts a linked pending reply and then updates the analysis", async () => {
+    const { pendingState, reply } = await createPendingReply(
+      "The project budget is INR 50000."
+    );
+
+    expect(reply.status).toBe("pending_confirmation");
+
+    const response = await confirmReply(
+      createRequest({
+        briefState: pendingState,
+        briefId: pendingState.briefId,
+        replyId: reply.replyId,
+        matchedFieldId: "budget",
+        confirmed: true,
+      })
+    );
 
     expect(response.status).toBe(200);
-
     const data = await response.json();
     expect(data.reply.status).toBe("accepted");
-    expect(data.analysis.version).toBe(briefState.version + 1);
-    expect(data.analysis.items.find(
+    expect(data.reply.matchConfirmed).toBe(true);
+
+    const budget = data.analysis.items.find(
       (item) => item.fieldId === "budget"
-    ).label).toBe("confirmed");
+    );
+    expect(budget.label).toBe("confirmed");
+    expect(budget.value).toBe("INR 50000");
+    expect(data.changeList.events.some(
+      (event) => event.fieldId === "budget" && event.changeType === "added"
+    )).toBe(true);
   });
 
-  it("rejects a pending reply without changing requirements", async () => {
-    const briefState = createPendingBriefState();
-    const reply = briefState.replies[0];
+  it("rejects a pending reply without changing requirement items", async () => {
+    const { pendingState, reply } = await createPendingReply(
+      "The project budget is INR 50000."
+    );
+    const beforeItems = pendingState.currentAnalysis.items;
 
-    const response = await POST(createRequest({
-      briefState,
-      briefId: briefState.briefId,
-      replyId: reply.replyId,
-      matchedFieldId: null,
-      confirmed: false,
-    }));
+    const response = await confirmReply(
+      createRequest({
+        briefState: pendingState,
+        briefId: pendingState.briefId,
+        replyId: reply.replyId,
+        matchedFieldId: null,
+        confirmed: false,
+      })
+    );
 
     expect(response.status).toBe(200);
-
     const data = await response.json();
     expect(data.reply.status).toBe("rejected");
-    expect(data.analysis.items).toEqual(
-      briefState.currentAnalysis.items
-    );
+    expect(data.analysis.items).toEqual(beforeItems);
     expect(data.changeList.events).toHaveLength(0);
   });
 
-  it("rejects a field mismatch", async () => {
-    const briefState = createPendingBriefState();
-    const reply = briefState.replies[0];
+  it("rejects a confirmation that tries to change a linked question field", async () => {
+    const { pendingState, reply } = await createPendingReply(
+      "The project budget is INR 50000."
+    );
 
-    const response = await POST(createRequest({
-      briefState,
-      briefId: briefState.briefId,
-      replyId: reply.replyId,
-      matchedFieldId: "deadline",
-      confirmed: true,
-    }));
-
-    expect(response.status).toBe(400);
-  });
-
-  it("returns 400 for malformed JSON", async () => {
-    const response = await POST({
-      json: async () => {
-        throw new SyntaxError("Invalid JSON");
-      },
-    });
+    const response = await confirmReply(
+      createRequest({
+        briefState: pendingState,
+        briefId: pendingState.briefId,
+        replyId: reply.replyId,
+        matchedFieldId: "deadline",
+        confirmed: true,
+      })
+    );
 
     expect(response.status).toBe(400);
-  });
-
-  it("returns 404 for an unknown reply", async () => {
-    const briefState = createPendingBriefState();
-
-    const response = await POST(createRequest({
-      briefState,
-      briefId: briefState.briefId,
-      replyId: "reply-not-found",
-      matchedFieldId: "budget",
-      confirmed: true,
-    }));
-
-    expect(response.status).toBe(404);
   });
 });

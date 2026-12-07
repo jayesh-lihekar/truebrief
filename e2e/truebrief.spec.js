@@ -19,12 +19,29 @@ async function analyzeTestBrief(page) {
   await requestInput.fill(TEST_BRIEF);
 
   await page.getByRole("button", {
-    name: "Analyze request",
+    name: /Analyze Request/i,
   }).click();
 
+  // The current UI labels the completed analysis panel "Project Brief".
   await expect(
-    page.getByRole("heading", { name: "Request breakdown" })
+    page.getByRole("heading", { name: "Project Brief", exact: true })
   ).toBeVisible({ timeout: 60000 });
+}
+
+async function openClientReplyTracking(page) {
+  const navigationItem = page.getByRole("button", {
+    name: "Client Reply Tracking",
+  });
+  await expect(navigationItem).toBeVisible();
+  await navigationItem.click();
+
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Client Reply Tracking",
+      exact: true,
+    })
+  ).toBeVisible();
 }
 
 test.describe("TrueBrief browser E2E", () => {
@@ -50,10 +67,15 @@ test.describe("TrueBrief browser E2E", () => {
         page.getByRole("tab", { name: "Requirements" })
       ).toHaveAttribute("aria-selected", "true");
 
-      const countText = await card.locator("p").nth(1).textContent();
-      const count = Number((countText || "").trim());
+      // Summary cards expose their count through an accessible label.
+      const accessibleLabel = await card.getAttribute("aria-label");
+      const countMatch = accessibleLabel?.match(
+        new RegExp(`^${status}:\\s*(\\d+)`)
+      );
+      expect(countMatch).toBeTruthy();
+      const count = Number(countMatch[1]);
 
-      await expect(page.getByRole("status")).toHaveText(
+      await expect(page.locator('p[role="status"]')).toHaveText(
         `Showing ${count} ${status} requirement(s)`
       );
 
@@ -140,13 +162,15 @@ test.describe("TrueBrief browser E2E", () => {
 
     await expect(input).toHaveValue("A".repeat(3000));
 
+    // The UI renders the numeric counter without a trailing "characters" label.
     await expect(
-      page.getByText("3,000 / 3,000 characters")
+      page.getByText(/3,000\s*\/\s*3,000/)
     ).toBeVisible();
   });
 
   test("submits, accepts and rejects client replies", async ({ page }) => {
     await analyzeTestBrief(page);
+    await openClientReplyTracking(page);
 
     const replyInput = page.locator("#client-reply");
 
@@ -201,4 +225,58 @@ test.describe("TrueBrief browser E2E", () => {
       page.getByText("rejected", { exact: true })
     ).toBeVisible();
   });
+
+  test("keeps linked clarification replies pending until explicitly accepted", async ({ page }) => {
+    await analyzeTestBrief(page);
+    await openClientReplyTracking(page);
+
+    const questionSelect = page.locator("#reply-question");
+    const budgetOption = questionSelect.locator("option").filter({
+      hasText: /budget/i,
+    }).first();
+    const questionId = await budgetOption.getAttribute("value");
+
+    expect(questionId).toBeTruthy();
+    await questionSelect.selectOption(questionId);
+
+    await page.locator("#client-reply").fill(
+      "The project budget is INR 65000."
+    );
+    await page.getByRole("button", {
+      name: "Process client reply",
+    }).click();
+
+    await expect(
+      page.getByText("Reply saved as pending confirmation.")
+    ).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.getByText("pending confirmation", { exact: true })
+    ).toBeVisible();
+
+    const requirementField = page.getByLabel(
+      "Requirement field (required to accept)"
+    );
+    await expect(requirementField).toBeDisabled();
+    await expect(requirementField).toHaveValue("budget");
+
+    // A pending reply must not create requirement change history.
+    await expect(
+      page.getByText("Requirement Change History")
+    ).toHaveCount(0);
+
+    await page.getByRole("button", {
+      name: "Accept reply",
+    }).click();
+
+    await expect(
+      page.getByText("Reply accepted. Analysis updated.")
+    ).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.getByText("accepted", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Requirement Change History")
+    ).toBeVisible();
+  });
+
 });
