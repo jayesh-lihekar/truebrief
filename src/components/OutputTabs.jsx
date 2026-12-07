@@ -14,7 +14,6 @@ import {
   SolidStatusIcon,
 } from "./Icons.jsx";
 import OriginalText from "./OriginalText.jsx";
-import ReplyPanel from "./ReplyPanel.jsx";
 import RequirementList from "./RequirementList.jsx";
 
 const TABS = [
@@ -231,7 +230,6 @@ export default function OutputTabs({
   isAnalyzing = false,
   onUpdateBriefOverview,
   onToggleChecklistItem,
-  onApplyReplyState,
 }) {
   const [internalTab, setInternalTab] = useState("brief");
   const activeTab = controlledActiveTab || internalTab;
@@ -857,14 +855,6 @@ export default function OutputTabs({
               </div>
             )}
 
-            <ReplyPanel
-              key={briefState?.briefId || analysis.briefId}
-              briefState={briefState}
-              analysis={analysis}
-              originalRequest={originalSource}
-              selectedQuestionId={selectedQuestionId}
-              onStateUpdate={onApplyReplyState}
-            />
           </div>
         </div>
       )}
