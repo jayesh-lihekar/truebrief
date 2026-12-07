@@ -21,6 +21,7 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
   const navRef = useRef(null);
   const itemRefs = useRef({});
   const [pillStyle, setPillStyle] = useState(null);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   useEffect(() => {
     function measurePill() {
@@ -53,7 +54,40 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
   }, [activeSection, savedCount]);
 
   return (
-    <aside className="flex w-full shrink-0 flex-col justify-between gap-4 lg:w-[162px]">
+    <aside
+      className={`flex w-full shrink-0 flex-col gap-3 transition-[width] duration-300 ease-out lg:justify-between ${isCollapsed ? "lg:w-[58px]" : "lg:w-[162px]"}`}
+      data-sidebar-collapsed={isCollapsed}
+    >
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setIsCollapsed((value) => !value)}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!isCollapsed}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="tb-btn-press hidden h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[var(--tb-border)] bg-[var(--tb-surface)] text-[var(--tb-ink-secondary)] transition-colors hover:bg-[var(--tb-surface-muted)] lg:flex"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0"
+            aria-hidden="true"
+          >
+            {isCollapsed ? (
+              <path d="M9 5l7 7-7 7M4 5v14" />
+            ) : (
+              <path d="M15 5l-7 7 7 7M20 5v14" />
+            )}
+          </svg>
+          {!isCollapsed && (
+            <span className="text-[12px] font-medium">Collapse sidebar</span>
+          )}
+        </button>
+
       <nav
         ref={navRef}
         aria-label="Primary navigation"
@@ -82,20 +116,22 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
               type="button"
               onClick={() => onSelectSection(id)}
               aria-current={isActive ? "page" : undefined}
+              aria-label={isCollapsed ? label : undefined}
+              title={isCollapsed ? label : undefined}
               style={{ "--stagger-idx": index }}
               className={`tb-enter-sidebar-item tb-btn-press relative z-10 flex shrink-0 cursor-pointer items-center justify-between rounded-[8px] px-3 py-2.5 text-[13.5px] font-medium transition-colors duration-200 ${
                 isActive
                   ? `${pillStyle ? "bg-transparent" : "bg-[var(--tb-forest)] shadow-xs"} text-white`
                   : "text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)]/80"
-              }`}
+              } ${isCollapsed ? "lg:justify-center lg:px-0" : ""}`}
             >
-              <span className="flex items-center gap-2.5">
+              <span className={`flex min-w-0 items-center gap-2.5 ${isCollapsed ? "lg:justify-center" : ""}`}>
                 <Icon
                   className={`h-[16px] w-[16px] shrink-0 transition-colors duration-200 ${
                     isActive ? "text-white" : "text-[var(--tb-ink-secondary)]"
                   }`}
                 />
-                <span>{label}</span>
+                <span className={isCollapsed ? "lg:hidden" : ""}>{label}</span>
               </span>
               {id === "briefs" && savedCount > 0 && (
                 <span
@@ -112,8 +148,9 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
           );
         })}
       </nav>
+      </div>
 
-      <div className="tb-enter-promo tb-card-interactive group relative hidden overflow-hidden rounded-[12px] border border-[var(--tb-forest-soft-border)] bg-[var(--tb-forest-soft)] p-3.5 lg:block">
+      <div className={`tb-enter-promo tb-card-interactive group relative hidden overflow-hidden rounded-[12px] border border-[var(--tb-forest-soft-border)] bg-[var(--tb-forest-soft)] p-3.5 lg:block ${isCollapsed ? "lg:hidden" : ""}`}>
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 h-11 opacity-75 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           aria-hidden="true"
