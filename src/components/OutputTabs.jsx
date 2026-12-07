@@ -16,7 +16,6 @@ import {
 import OriginalText from "./OriginalText.jsx";
 import ReplyPanel from "./ReplyPanel.jsx";
 import RequirementList from "./RequirementList.jsx";
-import ResultsSummary from "./ResultsSummary.jsx";
 
 const TABS = [
   { id: "brief", label: "Project Brief", Icon: FileTextIcon },
@@ -559,16 +558,6 @@ export default function OutputTabs({
                   </p>
                 )}
               </div>
-            </div>
-
-            {/* 4 Status Summary Cards with Count-Up */}
-            <div className="mt-4">
-              <ResultsSummary
-                counts={analysis.counts}
-                analysisId={analysis.analysisId}
-                selectedStatus={selectedStatus}
-                onSelectStatus={handleSummaryCardClick}
-              />
             </div>
 
             {analysis.warnings?.length > 0 && (
