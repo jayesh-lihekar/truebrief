@@ -262,7 +262,6 @@ export default function HomePage() {
           theme={theme}
           onToggleTheme={handleToggleTheme}
           onSaveBrief={handleSaveCurrentBrief}
-          onNewBrief={handleStartNewBrief}
           isAnalyzing={isAnalyzing}
           savedNotice={savedNotice}
           briefVersion={briefState?.version ?? 1}
@@ -296,6 +295,8 @@ export default function HomePage() {
                 onChange={setRequestText}
                 onClear={clearRequest}
                 onAnalyze={() => handleAnalyze()}
+                onNewBrief={handleStartNewBrief}
+                isComplete={Boolean(analysis)}
                 isAnalyzing={isAnalyzing}
                 error={error}
               />
