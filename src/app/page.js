@@ -127,7 +127,16 @@ export default function HomePage() {
     applyThemeToDocument(nextTheme);
   }
 
-  async function handleAnalyze(overrideText) {
+  async function handleAnalyze(overrideText, { skipDiscardConfirm = false } = {}) {
+    const nextText = typeof overrideText === "string" ? overrideText : requestText;
+    if (
+      !skipDiscardConfirm &&
+      briefState &&
+      nextText !== sourceText &&
+      !confirmDiscardCurrentBrief("Analyze this as a new brief?")
+    ) {
+      return;
+    }
     setSelectedStatus(null);
     setActiveEvidenceId(null);
     const result = await analyze(overrideText);
@@ -194,7 +203,7 @@ export default function HomePage() {
     reset();
     setRequestText(exampleText);
     setActiveSection("analyze");
-    await handleAnalyze(exampleText);
+    await handleAnalyze(exampleText, { skipDiscardConfirm: true });
   }
 
   function handleOpenSavedBrief(savedRecord) {
