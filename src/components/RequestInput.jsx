@@ -53,6 +53,14 @@ export default function RequestInput({
               <span>Client Request</span>
             </label>
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onClear}
+                disabled={charCount === 0 || busy}
+                className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Clear
+              </button>
               {isComplete ? (
                 <span
                   role="status"
@@ -62,14 +70,6 @@ export default function RequestInput({
                   Complete
                 </span>
               ) : null}
-              <button
-              type="button"
-              onClick={onClear}
-              disabled={charCount === 0 || busy}
-              className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Clear
-              </button>
             </div>
           </div>
 
@@ -111,7 +111,7 @@ export default function RequestInput({
         <button
           type="submit"
           disabled={busy || value.trim().length === 0}
-          className="tb-btn-press group relative inline-flex h-[46px] min-w-[190px] w-auto cursor-pointer items-center justify-center cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-[var(--tb-forest)] px-4 text-[14.5px] font-medium text-white shadow-xs hover:bg-[var(--tb-forest-hover)] hover:shadow-md active:bg-[var(--tb-forest-active)] disabled:cursor-not-allowed disabled:opacity-70"
+          className="tb-btn-press group relative inline-flex h-[46px] min-w-[190px] w-auto cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-[var(--tb-forest)] px-4 text-[14.5px] font-medium text-white shadow-xs hover:bg-[var(--tb-forest-hover)] hover:shadow-md active:bg-[var(--tb-forest-active)] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {busy && (
             <span
