@@ -53,6 +53,7 @@ This document tracks the current submission evidence. Only verified, implemented
 - The active analysis engine is rules-based. No AI provider is currently connected to the live analysis pipeline.
 - Saved briefs are stored in browser local storage, not in a shared server-side database.
 - Reply state is currently held in the ReplyPanel component; persistent reply-history restoration after refresh is not complete.
+- The project was observed with Netlify `Private` visibility; it must be changed to `Public` before anonymous/incognito verification.
 - The final anonymous/incognito verification of the live URL has not yet been recorded in this checklist.
 - The live deployment's configured production branch was `phase2/reply-confirmation-browser-qa` at the time of the Netlify setup. After PR #2 merged, switch Netlify's production branch to `main` before the next main-branch release, then verify the resulting deployment.
 - A final updated project PDF and Google Drive sharing check are pending.
