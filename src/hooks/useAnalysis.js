@@ -50,11 +50,9 @@ export function useAnalysis() {
         const saved = JSON.parse(raw);
         if (saved?.briefState?.currentAnalysis) {
           setBriefState(saved.briefState);
-          setRequestText(
-            saved.requestText ||
-              saved.briefState.originalRequest?.text ||
-              ""
-          );
+        }
+        if (typeof saved?.requestText === "string") {
+          setRequestText(saved.requestText.slice(0, MAX_INPUT_CHARS));
         }
       }
     } catch {
@@ -67,13 +65,13 @@ export function useAnalysis() {
   useEffect(() => {
     if (!persistenceReady) return;
     try {
-      if (briefState?.currentAnalysis) {
+      if (briefState?.currentAnalysis || requestText) {
         window.localStorage.setItem(
           "truebrief.activeBrief.v1",
           JSON.stringify({
-            briefState,
+            briefState: briefState?.currentAnalysis ? briefState : null,
             requestText:
-              briefState.originalRequest?.text || requestText || "",
+              briefState?.originalRequest?.text || requestText || "",
             savedAt: new Date().toISOString(),
           })
         );
