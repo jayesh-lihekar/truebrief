@@ -575,10 +575,10 @@ http://localhost:3000
 - Build framework: Next.js.
 - Build command: `npm run build`.
 - Publish directory: `.next` (Netlify Next.js runtime).
-- Deployment branch at the time of this release: `phase2/reply-confirmation-browser-qa`.
+- Current production branch: `main` (changed after Phase 2 was merged).
 - Netlify is configured to publish updates from the selected deployment branch and create previews for pull requests.
 
-The Netlify dashboard reports the deployment as Live. Anonymous access and end-to-end behavior should still be checked in a private/incognito browser before submission.
+The Netlify dashboard reports the deployment as Live. The project was previously observed with a `Private` visibility label; production branch selection does not change project visibility. Set Project configuration → General → Visitor access → Project visibility to `Public` before submission. Anonymous access and end-to-end behavior must then be checked in a private/incognito browser.
 
 Do not add real API credentials to source files or commit them to Git.
 
