@@ -467,8 +467,16 @@ export const ReplyInputSchema = z.object({
 export const ReplyMatchConfirmationSchema = z.object({
   briefId: IdentifierSchema,
   replyId: IdentifierSchema,
-  matchedFieldId: FieldIdSchema,
+  matchedFieldId: FieldIdSchema.nullable(),
   confirmed: z.boolean(),
+}).superRefine((confirmation, context) => {
+  if (confirmation.confirmed && !confirmation.matchedFieldId) {
+    context.addIssue({
+      code: "custom",
+      path: ["matchedFieldId"],
+      message: "A field must be selected before accepting a reply.",
+    });
+  }
 });
 
 export const ReplyResponseSchema = z.object({
