@@ -15,6 +15,8 @@ export default function TopBar({
   theme,
   onToggleTheme,
   onSaveBrief,
+  onNewBrief,
+  isAnalyzing = false,
   savedNotice,
   briefVersion = 1,
 }) {
@@ -66,6 +68,15 @@ export default function TopBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onNewBrief}
+            disabled={isAnalyzing}
+            className="tb-btn-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[var(--tb-border-strong)] bg-[var(--tb-surface)] px-3 text-[12.5px] font-semibold text-[var(--tb-ink)] transition-colors hover:bg-[var(--tb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3.5 sm:text-[13px]"
+          >
+            <span aria-hidden="true" className="text-[16px] leading-none">+</span>
+            <span>New Brief</span>
+          </button>
           <button
             type="button"
             onClick={onToggleTheme}
