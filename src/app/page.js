@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import IntroOverlay from "../components/IntroOverlay.jsx";
 import OutputTabs from "../components/OutputTabs.jsx";
 import RequestInput from "../components/RequestInput.jsx";
+import AnalysisOverview from "../components/AnalysisOverview.jsx";
 import {
   ClientReplyTrackingView,
   ExamplesView,
@@ -221,6 +222,13 @@ export default function HomePage() {
                 onAnalyze={() => handleAnalyze()}
                 isAnalyzing={isAnalyzing}
                 error={error}
+              />
+
+              <AnalysisOverview
+                counts={analysis?.counts}
+                analysisId={analysis?.analysisId ?? "initial"}
+                selectedStatus={selectedStatus}
+                onSelectStatus={handleStatusSelect}
               />
 
               <OutputTabs
