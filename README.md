@@ -23,7 +23,7 @@ TrueBrief is a client-request intelligence application. It analyzes a client's o
 11. [Storage and Persistence](#storage-and-persistence)
 12. [Testing](#testing)
 13. [Production Build](#production-build)
-14. [Vercel Deployment](#vercel-deployment)
+14. [Netlify Deployment](#netlify-deployment)
 15. [Known Limitations and Roadmap](#known-limitations-and-roadmap)
 
 ---
@@ -281,7 +281,6 @@ git clone https://github.com/jayesh-lihekar/truebrief.git
 cd truebrief
 ```
 
-Replace the placeholder with the actual repository URL.
 
 ### 2. Install dependencies
 
@@ -541,7 +540,7 @@ Lint is a configured command; a clean lint result should be verified separately 
 During the current development cycle:
 
 - Vitest: 327 tests passed across 23 test files.
-- Playwright: 4 browser E2E tests passed.
+- Playwright: 5 browser E2E tests passed.
 - Production build: passed.
 
 These are development verification results and may change as the codebase evolves.
@@ -568,21 +567,18 @@ http://localhost:3000
 
 ---
 
-## Vercel Deployment
+## Netlify Deployment
 
-**Deployment status: Not yet deployed.**
+**Deployment status: Published on Netlify.**
 
-Suggested deployment workflow:
+- Production site: https://truebrief.netlify.app
+- Build framework: Next.js.
+- Build command: `npm run build`.
+- Publish directory: `.next` (Netlify Next.js runtime).
+- Deployment branch at the time of this release: `phase2/reply-confirmation-browser-qa`.
+- Netlify is configured to publish updates from the selected deployment branch and create previews for pull requests.
 
-1. Push the verified project to a Git repository.
-2. Import the repository into Vercel.
-3. Configure the project using the Next.js framework preset.
-4. Set the build command to `npm run build`.
-5. Add the required environment variables in the Vercel project settings.
-6. Deploy a preview environment.
-7. Verify the homepage and API endpoints.
-8. Test analysis, replies, theme persistence, and browser behavior.
-9. Promote the verified deployment to production.
+The Netlify dashboard reports the deployment as Live. Anonymous access and end-to-end behavior should still be checked in a private/incognito browser before submission.
 
 Do not add real API credentials to source files or commit them to Git.
 
@@ -613,10 +609,8 @@ The following work is not represented as completed functionality.
 
 - Further change-type integration and API scenario coverage.
 - Additional browser E2E coverage.
-- README and technical documentation maintenance.
-- Vercel deployment.
-- Real client testing.
-- Final release validation.
+- Manual anonymous/incognito browser QA and real client testing.
+- Final release validation and submission-document preparation.
 
 ---
 
@@ -624,9 +618,9 @@ The following work is not represented as completed functionality.
 
 TrueBrief is an actively developed MVP.
 
-The current verified baseline includes requirement analysis, evidence navigation, client reply confirmation, six change-type classification tests, theme preference persistence, 327 Vitest tests, and four Playwright E2E tests.
+The current verified baseline includes requirement analysis, evidence navigation, client reply confirmation, six change-type classification tests, theme preference persistence, 327 Vitest tests, five Playwright E2E tests, a successful lint run, and a successful production build in GitHub Actions. Netlify reports the application deployment as Live. Anonymous access still requires private/incognito verification.
 
-Production deployment and the remaining roadmap features are still pending.
+Persistent reply history, shared server-side saved-brief storage, AI-provider integration, and the remaining dashboard roadmap features are not complete.
 
 ---
 
