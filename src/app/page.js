@@ -81,6 +81,26 @@ export default function HomePage() {
   const { briefs, storageError, saveBrief, removeBrief } = useSavedBriefs();
 
   useEffect(() => {
+    if (!briefState?.currentAnalysis) return;
+
+    const existingRecord = briefs.find(
+      (record) =>
+        (record.id || record.briefId) === briefState.briefId
+    );
+    if (!existingRecord?.briefState) return;
+
+    const currentSnapshot = JSON.stringify(briefState);
+    const savedSnapshot = JSON.stringify(existingRecord.briefState);
+    if (currentSnapshot === savedSnapshot) return;
+
+    saveBrief({
+      requestText: sourceText,
+      analysis,
+      briefState,
+    }, existingRecord.title);
+  }, [briefState, briefs, saveBrief, sourceText, analysis]);
+
+  useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
       const resolved = readStoredTheme();
       setTheme(resolved);
