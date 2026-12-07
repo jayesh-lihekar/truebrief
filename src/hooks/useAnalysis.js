@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { analyzeRequest } from "../lib/api/client.js";
 import { MAX_INPUT_CHARS } from "../shared/constants.js";
 
@@ -41,6 +41,49 @@ export function useAnalysis() {
   const [briefState, setBriefState] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [persistenceReady, setPersistenceReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("truebrief.activeBrief.v1");
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved?.briefState?.currentAnalysis) {
+          setBriefState(saved.briefState);
+          setRequestText(
+            saved.requestText ||
+              saved.briefState.originalRequest?.text ||
+              ""
+          );
+        }
+      }
+    } catch {
+      // Keep the workspace usable when browser storage is unavailable.
+    } finally {
+      setPersistenceReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!persistenceReady) return;
+    try {
+      if (briefState?.currentAnalysis) {
+        window.localStorage.setItem(
+          "truebrief.activeBrief.v1",
+          JSON.stringify({
+            briefState,
+            requestText:
+              briefState.originalRequest?.text || requestText || "",
+            savedAt: new Date().toISOString(),
+          })
+        );
+      } else {
+        window.localStorage.removeItem("truebrief.activeBrief.v1");
+      }
+    } catch {
+      // Storage is best-effort; analysis and reply workflows remain available.
+    }
+  }, [briefState, requestText, persistenceReady]);
 
   const updateRequestText = useCallback((nextText) => {
     setRequestText(String(nextText ?? "").slice(0, MAX_INPUT_CHARS));
