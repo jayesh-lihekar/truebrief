@@ -24,7 +24,9 @@ TrueBrief is a client-request intelligence application. It analyzes a client's o
 12. [Testing](#testing)
 13. [Production Build](#production-build)
 14. [Netlify Deployment](#netlify-deployment)
-15. [Known Limitations and Roadmap](#known-limitations-and-roadmap)
+15. [Round 1 Scope vs Round 2 Delivery](#round-1-scope-vs-round-2-delivery)
+16. [Round 2 Submission Answers](docs/ROUND-2-SUBMISSION.md)
+17. [Known Limitations and Roadmap](#known-limitations-and-roadmap)
 
 ---
 
@@ -578,11 +580,29 @@ http://localhost:3000
 - Current production branch: `main` (changed after Phase 2 was merged).
 - Netlify is configured to publish updates from the selected deployment branch and create previews for pull requests.
 
-The Netlify dashboard reports the deployment as Live. The project was previously observed with a `Private` visibility label; production branch selection does not change project visibility. Set Project configuration → General → Visitor access → Project visibility to `Public` before submission. Anonymous access and end-to-end behavior must then be checked in a private/incognito browser.
+The project owner reports that Netlify project visibility has now been changed to `Public` and the production branch is `main`. The production URL is intended to be accessible without signing in. Before competition submission, verify the live URL and the key user flows in a private/incognito browser.
 
 Do not add real API credentials to source files or commit them to Git.
 
 ---
+
+
+
+## Round 1 Scope vs Round 2 Delivery
+
+The Round 1 proposal described a source-agnostic system for text, voice, documents, email, and meeting notes, with a shared normalization layer, AI-assisted extraction, evidence validation, adaptive clarification, and a continuously updated brief.
+
+Round 2 focused on a working and testable text-first MVP:
+- Implemented text request analysis, structured requirement statuses, evidence navigation, generated briefs/checklists/questions, and a controlled client reply confirmation workflow.
+- Implemented the backend as Next.js API routes with Zod validation and a rules-based analysis engine.
+- Used browser local storage for saved briefs and theme preference.
+- Deferred voice/document/email ingestion, live LLM integration, a shared database, persistent reply history, and multi-user collaboration.
+
+This is a scope reduction, not a change to the core problem or value proposition. The goal was to deliver and test the central workflow before adding additional input channels and external model dependencies.
+
+## Round 2 Submission Answers
+
+The copy-ready competition form answers, technical details, limitations, and three Round 3 commitments are maintained in [docs/ROUND-2-SUBMISSION.md](docs/ROUND-2-SUBMISSION.md). The updated project report is also prepared for upload to Google Drive; the Drive URL must be added after setting access to "Anyone with the link - Viewer".
 
 ## Known Limitations and Roadmap
 
@@ -618,9 +638,9 @@ The following work is not represented as completed functionality.
 
 TrueBrief is an actively developed MVP.
 
-The current verified baseline includes requirement analysis, evidence navigation, client reply confirmation, six change-type classification tests, theme preference persistence, 327 Vitest tests, five Playwright E2E tests, a successful lint run, and a successful production build in GitHub Actions. Netlify reports the application deployment as Live. Anonymous access still requires private/incognito verification.
+The current verified baseline includes requirement analysis, evidence navigation, client reply confirmation, theme preference persistence, 327 Vitest tests, five Playwright E2E tests, and a successful GitHub Actions Quality Gate on the Phase 2 code commit (lint, unit/API tests, production build, Chromium installation, and browser E2E). Phase 2 PR #2 has been merged into `main`. Netlify project visibility and production-branch updates are owner-confirmed; anonymous access and end-to-end behavior should be checked before submission.
 
-Persistent reply history, shared server-side saved-brief storage, AI-provider integration, and the remaining dashboard roadmap features are not complete.
+Persistent reply history, shared server-side saved-brief storage, AI-provider integration, document/voice/email ingestion, collaborative workspaces, and the remaining dashboard roadmap features are not complete.
 
 ---
 
