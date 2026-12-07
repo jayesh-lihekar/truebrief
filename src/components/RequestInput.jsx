@@ -9,6 +9,8 @@ export default function RequestInput({
   onClear,
   onAnalyze,
   onNewBrief,
+  onSaveBrief,
+  savedNotice = false,
   isComplete = false,
   onSubmit,
   isAnalyzing = false,
@@ -53,6 +55,16 @@ export default function RequestInput({
               <span>Client Request</span>
             </label>
             <div className="flex items-center gap-3">
+              {isComplete ? (
+                <button
+                  type="button"
+                  onClick={onSaveBrief}
+                  disabled={busy}
+                  className="tb-btn-press inline-flex h-7 items-center gap-1 rounded-[7px] border border-[var(--tb-border-strong)] bg-[var(--tb-surface-pure)] px-2.5 text-[12px] font-medium text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)] disabled:opacity-50"
+                >
+                  {savedNotice ? "✓ Saved" : "Save Brief"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={onClear}
