@@ -49,6 +49,8 @@ The application currently provides:
 
 The analysis engine uses a rules-based architecture with structured validation.
 
+**Current AI status:** No AI provider is connected to the active analysis pipeline. The API accepts the `useAI` flag, but the current engine still runs rules-only analysis and reports that AI was not used.
+
 ---
 
 ## Features
@@ -102,6 +104,7 @@ The reply workflow supports:
 - Submitting a client reply.
 - Linking a reply to an existing clarification question.
 - Keeping unlinked replies pending confirmation.
+- Replies linked to an existing clarification question are associated with that question's field and processed as accepted. Unlinked replies require the user to select a field and explicitly accept them.
 - Selecting a requirement field for a pending reply.
 - Accepting or rejecting a pending reply.
 - Re-running analysis after acceptance.
@@ -179,7 +182,7 @@ Note: `removed` currently describes a confirmed-to-missing status transition. It
 | Language | JavaScript / JSX |
 | Styling | Tailwind CSS 4 |
 | Validation | Zod |
-| Text difference support | `diff` |
+| Change classification | Custom field-level rules in `src/engine/changeTypes.js` |
 | Unit and integration testing | Vitest |
 | Browser E2E testing | Playwright |
 | Browser automation | Chromium |
@@ -272,7 +275,7 @@ truebrief/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GIT_REPOSITORY_URL>
+git clone https://github.com/jayesh-lihekar/truebrief.git
 cd truebrief
 ```
 
