@@ -75,6 +75,7 @@ export default function HomePage() {
     toggleChecklistItem,
     applyReplyState,
     restore,
+    reset,
   } = useAnalysis();
 
   const { briefs, storageError, saveBrief, removeBrief } = useSavedBriefs();
@@ -148,13 +149,58 @@ export default function HomePage() {
     }
   }
 
+  function confirmDiscardCurrentBrief(actionLabel) {
+    if (!requestText.trim() && !briefState) return true;
+
+    const savedRecord = briefState
+      ? briefs.find(
+          (record) =>
+            (record.id || record.briefId) === briefState.briefId
+        )
+      : null;
+    const savedState = savedRecord?.briefState;
+    const isSavedAndUnchanged =
+      Boolean(savedState) &&
+      JSON.stringify(savedState) === JSON.stringify(briefState) &&
+      requestText ===
+        (savedRecord.requestText || savedState.originalRequest?.text || "");
+
+    if (isSavedAndUnchanged) return true;
+
+    return window.confirm(
+      `${actionLabel} The current request, analysis, replies, and unsaved changes will be cleared from the active workspace. Saved briefs will remain available in Briefs. Continue?`
+    );
+  }
+
+  function handleStartNewBrief() {
+    if (isAnalyzing || !confirmDiscardCurrentBrief("Start a new brief?")) {
+      return;
+    }
+
+    reset();
+    setActiveSection("analyze");
+    setActiveTab("brief");
+    setSelectedStatus(null);
+    setActiveEvidenceId(null);
+    setRequirementNavigationKey((value) => value + 1);
+    setEvidenceNavigationKey((value) => value + 1);
+    setSavedNotice(false);
+  }
+
   async function handleLoadExample(exampleText) {
+    if (!confirmDiscardCurrentBrief("Load this example as a new brief?")) {
+      return;
+    }
+    reset();
     setRequestText(exampleText);
     setActiveSection("analyze");
     await handleAnalyze(exampleText);
   }
 
   function handleOpenSavedBrief(savedRecord) {
+    if (!confirmDiscardCurrentBrief("Open this saved brief?")) {
+      return;
+    }
     setSelectedStatus(null);
     setActiveEvidenceId(null);
     restore(savedRecord);
@@ -188,6 +234,8 @@ export default function HomePage() {
           theme={theme}
           onToggleTheme={handleToggleTheme}
           onSaveBrief={handleSaveCurrentBrief}
+          onNewBrief={handleStartNewBrief}
+          isAnalyzing={isAnalyzing}
           savedNotice={savedNotice}
           briefVersion={briefState?.version ?? 1}
         />
