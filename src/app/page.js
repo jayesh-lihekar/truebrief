@@ -132,8 +132,7 @@ export default function HomePage() {
     if (
       !skipDiscardConfirm &&
       briefState &&
-      nextText !== sourceText &&
-      !confirmDiscardCurrentBrief("Analyze this as a new brief?")
+      !confirmDiscardCurrentBrief("Run analysis again and replace the active brief?")
     ) {
       return;
     }
