@@ -205,6 +205,15 @@ export default function HomePage() {
       return;
     }
 
+    // Preserve the completed active brief before clearing the workspace.
+    if (briefState?.currentAnalysis) {
+      saveBrief({
+        requestText: sourceText,
+        analysis,
+        briefState,
+      });
+    }
+
     reset();
     setActiveSection("analyze");
     setActiveTab("brief");
@@ -261,7 +270,6 @@ export default function HomePage() {
         <TopBar
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          onSaveBrief={handleSaveCurrentBrief}
           isAnalyzing={isAnalyzing}
           savedNotice={savedNotice}
           briefVersion={briefState?.version ?? 1}
@@ -296,6 +304,8 @@ export default function HomePage() {
                 onClear={clearRequest}
                 onAnalyze={() => handleAnalyze()}
                 onNewBrief={handleStartNewBrief}
+                onSaveBrief={handleSaveCurrentBrief}
+                savedNotice={savedNotice}
                 isComplete={Boolean(analysis)}
                 isAnalyzing={isAnalyzing}
                 error={error}
