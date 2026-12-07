@@ -72,10 +72,12 @@ export default function TopBar({
             type="button"
             onClick={onNewBrief}
             disabled={isAnalyzing}
+            aria-label="Start a new brief"
+            title="Start a new brief"
             className="tb-btn-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[var(--tb-border-strong)] bg-[var(--tb-surface)] px-3 text-[12.5px] font-semibold text-[var(--tb-ink)] transition-colors hover:bg-[var(--tb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3.5 sm:text-[13px]"
           >
             <span aria-hidden="true" className="text-[16px] leading-none">+</span>
-            <span>New Brief</span>
+            <span className="hidden sm:inline">New Brief</span>
           </button>
           <button
             type="button"
