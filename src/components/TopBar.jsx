@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  BookmarkIcon,
   BrandLogoMark,
-  CheckIcon,
   ChevronDownIcon,
   MoonIcon,
   SunIcon,
@@ -14,10 +12,8 @@ import {
 export default function TopBar({
   theme,
   onToggleTheme,
-  onSaveBrief,
   onNewBrief,
   isAnalyzing = false,
-  savedNotice,
   briefVersion = 1,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -125,22 +121,6 @@ export default function TopBar({
                     Brief Version v{briefVersion} &middot; Local-first
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onSaveBrief?.();
-                    setMenuOpen(false);
-                  }}
-                  className="tb-btn-press mt-1 flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)]"
-                >
-                  {savedNotice ? (
-                    <CheckIcon className="tb-icon-pop h-4 w-4 text-[var(--tb-confirmed-dot)]" />
-                  ) : (
-                    <BookmarkIcon className="h-4 w-4 text-[var(--tb-forest)]" />
-                  )}
-                  <span>{savedNotice ? "Saved to Briefs" : "Save Current Brief"}</span>
-                </button>
               </div>
             )}
           </div>
