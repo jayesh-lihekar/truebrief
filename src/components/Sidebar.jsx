@@ -51,7 +51,7 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
       window.removeEventListener("resize", measurePill);
       observer?.disconnect();
     };
-  }, [activeSection, savedCount]);
+  }, [activeSection, savedCount, isCollapsed]);
 
   return (
     <aside
@@ -119,7 +119,7 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
               aria-label={isCollapsed ? label : undefined}
               title={isCollapsed ? label : undefined}
               style={{ "--stagger-idx": index }}
-              className={`tb-enter-sidebar-item tb-btn-press relative z-10 flex shrink-0 cursor-pointer items-center justify-between rounded-[8px] px-3 py-2.5 text-[13.5px] font-medium transition-colors duration-200 ${
+              className={`tb-enter-sidebar-item tb-btn-press relative z-10 flex shrink-0 cursor-pointer items-center justify-between rounded-[8px] lg:w-full px-3 py-2.5 text-[13.5px] font-medium transition-colors duration-200 ${
                 isActive
                   ? `${pillStyle ? "bg-transparent" : "bg-[var(--tb-forest)] shadow-xs"} text-white`
                   : "text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)]/80"
@@ -135,7 +135,7 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
               </span>
               {id === "briefs" && savedCount > 0 && (
                 <span
-                  className={`ml-2 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums transition-colors duration-200 ${
+                  className={`ml-2 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums transition-colors duration-200 ${isCollapsed ? "lg:hidden" : ""} ${
                     isActive
                       ? "bg-white/20 text-white"
                       : "bg-[var(--tb-surface-muted)] text-[var(--tb-ink-secondary)]"
