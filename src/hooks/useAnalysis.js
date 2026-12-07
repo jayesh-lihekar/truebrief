@@ -1,18 +1,91 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { analyzeRequest } from "../lib/api/client.js";
 import { MAX_INPUT_CHARS } from "../shared/constants.js";
 
+const STORAGE_KEY = "truebrief.activeBrief.v1";
+const EMPTY_DRAFT = Object.freeze({ briefState: null, requestText: "" });
+let cachedRaw;
+let cachedDraft = EMPTY_DRAFT;
+let memoryDraft = EMPTY_DRAFT;
+const listeners = new Set();
+
+function getDraftSnapshot() {
+  if (typeof window === "undefined") return EMPTY_DRAFT;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw !== cachedRaw) {
+      cachedRaw = raw;
+      if (!raw) {
+        cachedDraft = EMPTY_DRAFT;
+      } else {
+        const saved = JSON.parse(raw);
+        cachedDraft = {
+          briefState: saved?.briefState?.currentAnalysis ? saved.briefState : null,
+          requestText: typeof saved?.requestText === "string"
+            ? saved.requestText.slice(0, MAX_INPUT_CHARS)
+            : "",
+        };
+      }
+      memoryDraft = cachedDraft;
+    }
+    return cachedDraft;
+  } catch {
+    return memoryDraft;
+  }
+}
+
+function subscribeDraft(listener) {
+  listeners.add(listener);
+  const onStorage = (event) => {
+    if (!event.key || event.key === STORAGE_KEY) {
+      cachedRaw = undefined;
+      listeners.forEach((notify) => notify());
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getServerDraftSnapshot() {
+  return EMPTY_DRAFT;
+}
+
+function writeDraft(update) {
+  const previous = getDraftSnapshot();
+  const next = typeof update === "function" ? update(previous) : update;
+  const normalized = {
+    briefState: next?.briefState?.currentAnalysis ? next.briefState : null,
+    requestText: String(next?.requestText ?? "").slice(0, MAX_INPUT_CHARS),
+  };
+  memoryDraft = normalized;
+  cachedDraft = normalized;
+  try {
+    if (normalized.briefState || normalized.requestText) {
+      const raw = JSON.stringify({ ...normalized, savedAt: new Date().toISOString() });
+      window.localStorage.setItem(STORAGE_KEY, raw);
+      cachedRaw = raw;
+    } else {
+      window.localStorage.removeItem(STORAGE_KEY);
+      cachedRaw = null;
+    }
+  } catch {
+    cachedRaw = undefined;
+  }
+  listeners.forEach((notify) => notify());
+}
+
 function waitMinimum(ms) {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 function prefersReducedMotion() {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 }
 
 export function buildBriefStateFromAnalysis(analysis, fallbackText = "") {
@@ -37,160 +110,106 @@ export function buildBriefStateFromAnalysis(analysis, fallbackText = "") {
 }
 
 export function useAnalysis() {
-  const [requestText, setRequestText] = useState("");
-  const [briefState, setBriefState] = useState(null);
+  const draft = useSyncExternalStore(
+    subscribeDraft,
+    getDraftSnapshot,
+    getServerDraftSnapshot
+  );
+  const requestText = draft.requestText;
+  const briefState = draft.briefState;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [persistenceReady, setPersistenceReady] = useState(false);
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("truebrief.activeBrief.v1");
-      if (raw) {
-        const saved = JSON.parse(raw);
-        if (saved?.briefState?.currentAnalysis) {
-          setBriefState(saved.briefState);
-        }
-        if (typeof saved?.requestText === "string") {
-          setRequestText(saved.requestText.slice(0, MAX_INPUT_CHARS));
-        }
-      }
-    } catch {
-      // Keep the workspace usable when browser storage is unavailable.
-    } finally {
-      setPersistenceReady(true);
-    }
+  const setBriefState = useCallback((update) => {
+    writeDraft((previous) => ({
+      ...previous,
+      briefState: typeof update === "function" ? update(previous.briefState) : update,
+    }));
   }, []);
 
-  useEffect(() => {
-    if (!persistenceReady) return;
-    try {
-      if (briefState?.currentAnalysis || requestText) {
-        window.localStorage.setItem(
-          "truebrief.activeBrief.v1",
-          JSON.stringify({
-            briefState: briefState?.currentAnalysis ? briefState : null,
-            requestText:
-              requestText || briefState?.originalRequest?.text || "",
-            savedAt: new Date().toISOString(),
-          })
-        );
-      } else {
-        window.localStorage.removeItem("truebrief.activeBrief.v1");
-      }
-    } catch {
-      // Storage is best-effort; analysis and reply workflows remain available.
-    }
-  }, [briefState, requestText, persistenceReady]);
-
   const updateRequestText = useCallback((nextText) => {
-    setRequestText(String(nextText ?? "").slice(0, MAX_INPUT_CHARS));
+    writeDraft((previous) => ({
+      ...previous,
+      requestText: String(nextText ?? "").slice(0, MAX_INPUT_CHARS),
+    }));
     setError("");
   }, []);
 
   const clearRequest = useCallback(() => {
-    setRequestText("");
+    writeDraft((previous) => ({ ...previous, requestText: "" }));
     setError("");
   }, []);
 
-  const analyze = useCallback(
-    async (overrideText, options = {}) => {
-      const originalText =
-        typeof overrideText === "string" ? overrideText : requestText;
-      if (!originalText.trim()) {
-        setError("Enter the client's request before analyzing.");
-        return null;
-      }
-
-      setIsLoading(true);
-      setError("");
-
-      try {
-        const minWait = prefersReducedMotion() ? 0 : 420;
-        const [result] = await Promise.all([
-          analyzeRequest(originalText, { useAI: Boolean(options.useAI) }),
-          minWait > 0 ? waitMinimum(minWait) : Promise.resolve(),
-        ]);
-        const nextBriefState = buildBriefStateFromAnalysis(result, originalText);
-        setBriefState(nextBriefState);
-        return result;
-      } catch (requestError) {
-        setError(
-          requestError?.message || "Analysis failed. Please try again."
-        );
-        return null;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [requestText]
-  );
+  const analyze = useCallback(async (overrideText, options = {}) => {
+    const originalText = typeof overrideText === "string" ? overrideText : requestText;
+    if (!originalText.trim()) {
+      setError("Enter the client's request before analyzing.");
+      return null;
+    }
+    setIsLoading(true);
+    setError("");
+    try {
+      const minWait = prefersReducedMotion() ? 0 : 420;
+      const [result] = await Promise.all([
+        analyzeRequest(originalText, { useAI: Boolean(options.useAI) }),
+        minWait > 0 ? waitMinimum(minWait) : Promise.resolve(),
+      ]);
+      setBriefState(buildBriefStateFromAnalysis(result, originalText));
+      return result;
+    } catch (requestError) {
+      setError(requestError?.message || "Analysis failed. Please try again.");
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [requestText, setBriefState]);
 
   const updateBriefOverview = useCallback((nextProjectBrief) => {
-    setBriefState((prev) => {
-      if (!prev?.currentAnalysis) return prev;
+    setBriefState((previous) => {
+      if (!previous?.currentAnalysis) return previous;
       return {
-        ...prev,
-        currentAnalysis: {
-          ...prev.currentAnalysis,
-          projectBrief: nextProjectBrief,
-        },
+        ...previous,
+        currentAnalysis: { ...previous.currentAnalysis, projectBrief: nextProjectBrief },
       };
     });
-  }, []);
+  }, [setBriefState]);
 
   const toggleChecklistItem = useCallback((itemId) => {
-    setBriefState((prev) => {
-      if (!prev?.currentAnalysis) return prev;
-      const nextChecklist = prev.currentAnalysis.checklist.map((item) =>
-        item.itemId === itemId ? { ...item, checked: !item.checked } : item
-      );
+    setBriefState((previous) => {
+      if (!previous?.currentAnalysis) return previous;
       return {
-        ...prev,
+        ...previous,
         currentAnalysis: {
-          ...prev.currentAnalysis,
-          checklist: nextChecklist,
+          ...previous.currentAnalysis,
+          checklist: previous.currentAnalysis.checklist.map((item) =>
+            item.itemId === itemId ? { ...item, checked: !item.checked } : item
+          ),
         },
       };
     });
-  }, []);
+  }, [setBriefState]);
 
   const applyReplyState = useCallback((nextBriefState) => {
-    if (!nextBriefState?.currentAnalysis) return;
-    setBriefState(nextBriefState);
-  }, []);
+    if (nextBriefState?.currentAnalysis) setBriefState(nextBriefState);
+  }, [setBriefState]);
 
-  const restore = useCallback((savedRecord) => {
-    if (!savedRecord) return;
-    if (savedRecord.briefState?.currentAnalysis) {
-      setBriefState(savedRecord.briefState);
-      setRequestText(
-        savedRecord.requestText ||
-          savedRecord.briefState.originalRequest?.text ||
-          ""
-      );
-      setError("");
-      setIsLoading(false);
-      return;
+  const restore = useCallback((record) => {
+    if (!record) return;
+    let nextState = record.briefState;
+    if (!nextState?.currentAnalysis && record.analysis) {
+      nextState = buildBriefStateFromAnalysis(record.analysis, record.requestText || "");
     }
-
-    if (savedRecord.analysis) {
-      const nextState = buildBriefStateFromAnalysis(
-        savedRecord.analysis,
-        savedRecord.requestText || ""
-      );
-      setBriefState(nextState);
-      setRequestText(
-        savedRecord.requestText || nextState.originalRequest?.text || ""
-      );
-      setError("");
-      setIsLoading(false);
-    }
+    if (!nextState?.currentAnalysis) return;
+    writeDraft({
+      briefState: nextState,
+      requestText: record.requestText || nextState.originalRequest?.text || "",
+    });
+    setError("");
+    setIsLoading(false);
   }, []);
 
   const reset = useCallback(() => {
-    setBriefState(null);
-    setRequestText("");
+    writeDraft(EMPTY_DRAFT);
     setError("");
     setIsLoading(false);
   }, []);
