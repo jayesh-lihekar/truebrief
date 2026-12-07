@@ -104,7 +104,9 @@ The reply workflow supports:
 - Submitting a client reply.
 - Linking a reply to an existing clarification question.
 - Keeping unlinked replies pending confirmation.
-- Replies linked to an existing clarification question are associated with that question's field and processed as accepted. Unlinked replies require the user to select a field and explicitly accept them.
+- Replies linked to an existing clarification question are associated with that question's field, but remain pending until explicit user acceptance.
+- Unlinked replies remain pending and require a field selection plus explicit acceptance.
+- Submitting a reply never changes accepted requirements; only the confirmation endpoint can accept a reply and trigger re-analysis.
 - Selecting a requirement field for a pending reply.
 - Accepting or rejecting a pending reply.
 - Re-running analysis after acceptance.
@@ -423,7 +425,7 @@ Possible responses:
 - `409`: Brief state/version conflict.
 - `500`: Internal reply processing failure.
 
-Unlinked replies remain pending confirmation.
+All replies remain pending confirmation, whether linked or unlinked. A linked question preselects and locks the requirement field, but does not accept the reply automatically.
 
 ### `POST /api/reply/confirm`
 

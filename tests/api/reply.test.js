@@ -23,7 +23,7 @@ function createRequest(body) {
 }
 
 describe("POST /api/reply", () => {
-  it("processes a reply linked to a clarification question", async () => {
+  it("keeps a reply linked to a clarification question pending", async () => {
     const briefState = createBriefState(
       "We need a website for our business."
     );
@@ -45,10 +45,17 @@ describe("POST /api/reply", () => {
     expect(response.status).toBe(200);
 
     const data = await response.json();
-
-    expect(data.reply.status).toBe("accepted");
+    expect(data.reply.status).toBe("pending_confirmation");
+    expect(data.reply.matchConfirmed).toBe(false);
+    expect(data.reply.matchedFieldId).toBe("budget");
+    expect(data.reply.questionId).toBe(question.questionId);
     expect(data.analysis.version).toBe(briefState.version + 1);
-    expect(data.changeList).toHaveProperty("events");
+    expect(data.changeList.events).toHaveLength(0);
+
+    const budget = data.analysis.items.find(
+      (item) => item.fieldId === "budget"
+    );
+    expect(budget.label).toBe("missing");
   });
 
   it("returns a pending reply when no question is linked", async () => {

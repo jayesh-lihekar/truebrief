@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { analyzeRequest } from "../../src/engine/analyze.js";
 import {
   processReply,
+  confirmReplyMatch,
   ReplyProcessingError,
 } from "../../src/engine/reply.js";
 
@@ -20,7 +21,7 @@ function createBriefState(originalRequest) {
 }
 
 describe("processReply", () => {
-  it("accepts a reply linked to an existing question", () => {
+  it("keeps a linked reply pending until the user explicitly accepts it", () => {
     const state = createBriefState(
       "We need a website for our business."
     );
@@ -31,7 +32,7 @@ describe("processReply", () => {
 
     expect(budgetQuestion).toBeTruthy();
 
-    const result = processReply({
+    const pendingResult = processReply({
       briefState: state,
       newReply: {
         text: "The project budget is INR 50000.",
@@ -39,46 +40,48 @@ describe("processReply", () => {
       },
     });
 
-    expect(result.reply.status).toBe("accepted");
-    expect(result.reply.matchConfirmed).toBe(true);
-    expect(result.reply.matchedFieldId).toBe("budget");
+    expect(pendingResult.reply.status).toBe("pending_confirmation");
+    expect(pendingResult.reply.matchConfirmed).toBe(false);
+    expect(pendingResult.reply.matchedFieldId).toBe("budget");
+    expect(pendingResult.reply.questionId).toBe(budgetQuestion.questionId);
+    expect(pendingResult.analysis.version).toBe(state.version + 1);
+    expect(pendingResult.changeList.events).toHaveLength(0);
 
-    expect(result.analysis.version).toBe(state.version + 1);
-    expect(result.analysis.briefId).toBe(state.briefId);
+    const pendingState = {
+      ...state,
+      version: pendingResult.analysis.version,
+      replies: [pendingResult.reply],
+      currentAnalysis: pendingResult.analysis,
+      changeHistory: [pendingResult.changeList],
+    };
 
-    const budget = result.analysis.items.find(
+    const pendingBudget = pendingState.currentAnalysis.items.find(
       (item) => item.fieldId === "budget"
     );
+    expect(pendingBudget.label).toBe("missing");
 
-    expect(budget.label).toBe("confirmed");
-    expect(budget.value).toBe("INR 50000");
-  });
-
-  it("creates an added event when a missing field becomes confirmed", () => {
-    const state = createBriefState(
-      "We need a website for our business."
-    );
-
-    const question = state.currentAnalysis.questions.find(
-      (item) => item.fieldId === "budget"
-    );
-
-    const result = processReply({
-      briefState: state,
-      newReply: {
-        text: "The project budget is INR 50000.",
-        questionId: question.questionId,
-      },
+    const acceptedResult = confirmReplyMatch({
+      briefState: pendingState,
+      briefId: pendingState.briefId,
+      replyId: pendingResult.reply.replyId,
+      matchedFieldId: "budget",
+      confirmed: true,
     });
 
-    const event = result.changeList.events.find(
+    expect(acceptedResult.reply.status).toBe("accepted");
+    expect(acceptedResult.reply.matchConfirmed).toBe(true);
+    expect(acceptedResult.analysis.version).toBe(pendingState.version + 1);
+
+    const acceptedBudget = acceptedResult.analysis.items.find(
       (item) => item.fieldId === "budget"
     );
+    expect(acceptedBudget.label).toBe("confirmed");
+    expect(acceptedBudget.value).toBe("INR 50000");
 
-    expect(event).toBeTruthy();
-    expect(event.changeType).toBe("added");
-    expect(event.beforeLabel).toBe("missing");
-    expect(event.afterLabel).toBe("confirmed");
+    const event = acceptedResult.changeList.events.find(
+      (item) => item.fieldId === "budget"
+    );
+    expect(event?.changeType).toBe("added");
   });
 
   it("keeps an unlinked reply pending confirmation", () => {

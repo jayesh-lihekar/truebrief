@@ -156,6 +156,7 @@ Low < 5
 - Replies remain separate from the original request.
 - Each reply has its own sourceId.
 - A reply must be explicitly matched to a question or field.
+- Linking a reply to a clarification question only preselects its requirement field; it never auto-accepts the reply.
 - User confirmation is required before a reply is accepted.
 - Accepted replies trigger re-analysis.
 - Contradictory numeric, date, or monetary values remain Conflicting until resolved.

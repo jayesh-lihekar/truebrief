@@ -201,4 +201,57 @@ test.describe("TrueBrief browser E2E", () => {
       page.getByText("rejected", { exact: true })
     ).toBeVisible();
   });
+
+  test("keeps linked clarification replies pending until explicitly accepted", async ({ page }) => {
+    await analyzeTestBrief(page);
+
+    const questionSelect = page.locator("#reply-question");
+    const budgetOption = questionSelect.locator("option").filter({
+      hasText: /budget/i,
+    }).first();
+    const questionId = await budgetOption.getAttribute("value");
+
+    expect(questionId).toBeTruthy();
+    await questionSelect.selectOption(questionId);
+
+    await page.locator("#client-reply").fill(
+      "The project budget is INR 65000."
+    );
+    await page.getByRole("button", {
+      name: "Process client reply",
+    }).click();
+
+    await expect(
+      page.getByText("Reply saved as pending confirmation.")
+    ).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.getByText("pending confirmation", { exact: true })
+    ).toBeVisible();
+
+    const requirementField = page.getByLabel(
+      "Requirement field (required to accept)"
+    );
+    await expect(requirementField).toBeDisabled();
+    await expect(requirementField).toHaveValue("budget");
+
+    // A pending reply must not create requirement change history.
+    await expect(
+      page.getByText("Requirement Change History")
+    ).toHaveCount(0);
+
+    await page.getByRole("button", {
+      name: "Accept reply",
+    }).click();
+
+    await expect(
+      page.getByText("Reply accepted. Analysis updated.")
+    ).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.getByText("accepted", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Requirement Change History")
+    ).toBeVisible();
+  });
+
 });
