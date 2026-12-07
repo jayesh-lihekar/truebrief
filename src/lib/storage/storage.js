@@ -1,8 +1,25 @@
+/**
+ * Safe browser storage helper.
+ */
+
 function getStorage() {
   if (typeof window === "undefined" || !window.localStorage) {
     return null;
   }
   return window.localStorage;
+}
+
+export function isStorageAvailable() {
+  try {
+    const storage = getStorage();
+    if (!storage) return false;
+    const testKey = "__truebrief_storage_test__";
+    storage.setItem(testKey, "1");
+    storage.removeItem(testKey);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function readJson(key, fallbackValue = []) {

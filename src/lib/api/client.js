@@ -56,4 +56,3 @@ export function confirmReply(payload) {
     body: JSON.stringify(payload),
   });
 }
-

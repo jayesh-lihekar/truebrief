@@ -1,13 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { getFieldDefinition } from "../engine/data/fields.js";
 import { FIELD_IDS } from "../shared/constants.js";
 import {
-  submitReply,
+  analyzeRequest,
   confirmReply,
+  submitReply,
 } from "../lib/api/client.js";
+import { ArrowRightIcon } from "./Icons.jsx";
 
-function createInitialBriefState(analysis, originalRequest) {
+function formatFieldLabel(fieldId) {
+  return (
+    getFieldDefinition(fieldId)?.label ??
+    fieldId.replace(/([A-Z])/g, " $1")
+  );
+}
+
+function buildValidBriefState(briefState, analysis, originalRequest) {
+  if (briefState?.currentAnalysis) {
+    return briefState;
+  }
   return {
     briefId: analysis.briefId,
     version: analysis.version,
@@ -18,26 +31,56 @@ function createInitialBriefState(analysis, originalRequest) {
   };
 }
 
-function formatFieldLabel(fieldId) {
-  return fieldId.replace(/([A-Z])/g, " $1");
-}
-
 export default function ReplyPanel({
+  briefState: parentBriefState,
   analysis,
   originalRequest,
-  onAnalysisUpdate,
+  selectedQuestionId = "",
+  onStateUpdate,
 }) {
-  const [briefState, setBriefState] = useState(() =>
-    createInitialBriefState(analysis, originalRequest)
-  );
-
   const [replyText, setReplyText] = useState("");
-  const [questionId, setQuestionId] = useState("");
+  const [questionId, setQuestionId] = useState(selectedQuestionId || "");
+  const [prevSelectedQuestionId, setPrevSelectedQuestionId] =
+    useState(selectedQuestionId);
   const [fieldSelections, setFieldSelections] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [decidingReplyId, setDecidingReplyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  if (selectedQuestionId !== prevSelectedQuestionId) {
+    setPrevSelectedQuestionId(selectedQuestionId);
+    if (selectedQuestionId) {
+      setQuestionId(selectedQuestionId);
+    }
+  }
+
+  const briefState = buildValidBriefState(
+    parentBriefState,
+    analysis,
+    originalRequest
+  );
+
+  async function ensureServerCompatibleState() {
+    if (briefState.currentAnalysis?.items?.length === FIELD_IDS.length) {
+      return briefState;
+    }
+    const freshAnalysis = await analyzeRequest(
+      briefState.originalRequest?.text || ""
+    );
+    const freshOriginal = freshAnalysis.sourceSegments?.find(
+      (s) => s.sourceType === "original"
+    ) ?? briefState.originalRequest;
+
+    return {
+      briefId: freshAnalysis.briefId,
+      version: freshAnalysis.version,
+      originalRequest: freshOriginal,
+      replies: [],
+      currentAnalysis: freshAnalysis,
+      changeHistory: [],
+    };
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -52,31 +95,37 @@ export default function ReplyPanel({
     setNotice("");
 
     try {
+      const workingState = await ensureServerCompatibleState();
+      const linkedQuestionId =
+        questionId &&
+        workingState.currentAnalysis.questions?.some(
+          (q) => q.questionId === questionId
+        )
+          ? questionId
+          : null;
+
       const result = await submitReply({
-        briefState,
+        briefState: workingState,
         newReply: {
           text: replyText.trim(),
-          questionId: questionId || null,
+          questionId: linkedQuestionId,
         },
       });
 
       const nextState = {
-        ...briefState,
+        ...workingState,
         version: result.analysis.version,
-        replies: [...briefState.replies, result.reply],
+        replies: [...(workingState.replies || []), result.reply],
         currentAnalysis: result.analysis,
         changeHistory: [
-          ...briefState.changeHistory,
+          ...(workingState.changeHistory || []),
           result.changeList,
         ],
       };
 
-      setBriefState(nextState);
-
       setFieldSelections((previous) => ({
         ...previous,
-        [result.reply.replyId]:
-          result.reply.matchedFieldId || "",
+        [result.reply.replyId]: result.reply.matchedFieldId || "",
       }));
 
       setReplyText("");
@@ -88,11 +137,9 @@ export default function ReplyPanel({
           : "Reply saved as pending confirmation."
       );
 
-      onAnalysisUpdate?.(result.analysis);
+      onStateUpdate?.(nextState);
     } catch (submitError) {
-      setError(
-        submitError?.message || "Could not process this reply."
-      );
+      setError(submitError?.message || "Could not process this reply.");
     } finally {
       setIsSubmitting(false);
     }
@@ -100,9 +147,7 @@ export default function ReplyPanel({
 
   async function handleReplyDecision(reply, confirmed) {
     const selectedFieldId = confirmed
-      ? fieldSelections[reply.replyId] ||
-        reply.matchedFieldId ||
-        ""
+      ? fieldSelections[reply.replyId] || reply.matchedFieldId || ""
       : null;
 
     if (confirmed && !selectedFieldId) {
@@ -128,18 +173,14 @@ export default function ReplyPanel({
         ...briefState,
         version: result.analysis.version,
         replies: briefState.replies.map((entry) =>
-          entry.replyId === result.reply.replyId
-            ? result.reply
-            : entry
+          entry.replyId === result.reply.replyId ? result.reply : entry
         ),
         currentAnalysis: result.analysis,
         changeHistory: [
-          ...briefState.changeHistory,
+          ...(briefState.changeHistory || []),
           result.changeList,
         ],
       };
-
-      setBriefState(nextState);
 
       setNotice(
         confirmed
@@ -147,168 +188,158 @@ export default function ReplyPanel({
           : "Reply rejected. Existing requirements unchanged."
       );
 
-      onAnalysisUpdate?.(result.analysis);
+      onStateUpdate?.(nextState);
     } catch (decisionError) {
-      setError(
-        decisionError?.message || "Could not update this reply."
-      );
+      setError(decisionError?.message || "Could not update this reply.");
     } finally {
       setDecidingReplyId(null);
     }
   }
 
-  const questions = briefState.currentAnalysis.questions || [];
-
-  const changeEvents = briefState.changeHistory.flatMap(
+  const questions = briefState.currentAnalysis?.questions || [];
+  const replies = briefState.replies || [];
+  const changeHistory = briefState.changeHistory || [];
+  const changeEvents = changeHistory.flatMap(
     (changeList) => changeList.events || []
   );
 
   return (
-    <section className="panel p-5 sm:p-6">
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="font-semibold text-slate-900">
-            Client reply tracking
-          </h3>
-
-          <p className="mt-1 text-xs text-slate-500">
-            Current brief version: {briefState.version}
-          </p>
+    <div className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-[12px] border border-[var(--tb-border)] bg-[var(--tb-surface-pure)] p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-serif text-[16.5px] font-semibold text-[var(--tb-ink)]">
+              Client Reply Tracking
+            </h3>
+            <p className="mt-0.5 text-[12px] text-[var(--tb-ink-secondary)]">
+              Current brief version: v{briefState.version}
+            </p>
+          </div>
+          <span className="rounded-full border border-[var(--tb-confirmed-border)] bg-[var(--tb-confirmed-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--tb-confirmed-ink)]">
+            Reply API connected
+          </span>
         </div>
 
-        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
-          Reply API connected
-        </span>
-      </div>
-
-      <form onSubmit={handleSubmit} className="mt-5 space-y-3">
-
-        <div>
+        <div className="mt-3">
           <label
             htmlFor="reply-question"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-[12px] font-medium text-[var(--tb-ink-secondary)]"
           >
             Link this reply to a clarification question
           </label>
-
           <select
             id="reply-question"
             value={questionId}
             onChange={(event) => setQuestionId(event.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800"
+            className="h-9 w-full rounded-[8px] border border-[var(--tb-border)] bg-[var(--tb-surface)] px-2.5 text-[13px] text-[var(--tb-ink)] focus:border-[var(--tb-forest)] focus:outline-none"
           >
             <option value="">
               No linked question - keep pending confirmation
             </option>
-
             {questions.map((question) => (
-              <option
-                key={question.questionId}
-                value={question.questionId}
-              >
-                {question.fieldId}: {question.text}
+              <option key={question.questionId} value={question.questionId}>
+                {formatFieldLabel(question.fieldId)}: {question.text}
               </option>
             ))}
           </select>
         </div>
 
-        <div>
+        <div className="mt-3">
           <label
             htmlFor="client-reply"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-[12px] font-medium text-[var(--tb-ink-secondary)]"
           >
             Client reply
           </label>
-
           <textarea
             id="client-reply"
             value={replyText}
             onChange={(event) => setReplyText(event.target.value)}
             maxLength={3000}
-            rows={4}
+            rows={3}
             placeholder="Paste the client's reply here..."
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm leading-6 text-slate-800 outline-none focus:border-slate-400"
+            className="w-full resize-none rounded-[10px] border border-[var(--tb-border)] bg-[var(--tb-surface)] p-3 text-[13px] leading-[1.5] text-[var(--tb-ink)] placeholder:text-[var(--tb-ink-muted)] focus:border-[var(--tb-forest)] focus:outline-none"
           />
-
-          <p className="mt-1 text-right text-xs text-slate-400">
+          <p className="mt-1 text-right text-[11px] tabular-nums text-[var(--tb-ink-muted)]">
             {replyText.length}/3000
           </p>
         </div>
 
         {error ? (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="mt-2 text-[12.5px] text-[var(--tb-missing-ink)]">
             {error}
           </p>
         ) : null}
 
         {notice ? (
-          <p role="status" className="text-sm text-emerald-700">
+          <p role="status" className="mt-2 text-[12.5px] text-[var(--tb-confirmed-ink)]">
             {notice}
           </p>
         ) : null}
 
-        <button
-          type="submit"
-          disabled={
-            isSubmitting ||
-            decidingReplyId !== null ||
-            !replyText.trim()
-          }
-          className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSubmitting ? "Processing reply..." : "Process client reply"}
-        </button>
-
-        <p className="text-xs leading-5 text-slate-400">
-          Linked replies are processed automatically.
-          Unlinked replies remain pending until reviewed.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11.5px] text-[var(--tb-ink-muted)]">
+            Linked replies update immediately; unlinked replies require confirmation.
+          </p>
+          <button
+            type="submit"
+            disabled={
+              isSubmitting || decidingReplyId !== null || !replyText.trim()
+            }
+            className="tb-btn-press group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[var(--tb-forest)] px-4 text-[13px] font-medium text-white hover:bg-[var(--tb-forest-hover)] disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <span>
+              {isSubmitting ? "Processing reply..." : "Process client reply"}
+            </span>
+            <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </button>
+        </div>
       </form>
 
-      {briefState.replies.length > 0 ? (
-        <div className="mt-6 border-t border-slate-200 pt-5">
-
-          <h4 className="mb-3 text-sm font-semibold text-slate-900">
-            Reply history
+      {replies.length > 0 ? (
+        <div className="tb-result-reveal rounded-[12px] border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] p-4">
+          <h4 className="font-serif text-[16px] font-semibold text-[var(--tb-ink)]">
+            Reply History
           </h4>
-
-          <div className="space-y-3">
-
-            {briefState.replies.map((reply) => (
+          <div className="mt-2.5 space-y-2.5">
+            {replies.map((reply, idx) => (
               <article
                 key={reply.replyId}
-                className="rounded-xl bg-slate-50 p-3"
+                style={{ "--stagger-idx": idx }}
+                className="tb-stagger-item tb-card-interactive rounded-[10px] border border-[var(--tb-border)] bg-[var(--tb-surface-pure)] p-3"
               >
-
                 <div className="flex flex-wrap items-center justify-between gap-2">
-
-                  <span className="text-xs font-medium text-slate-500">
-                    {reply.matchedFieldId || "Unmatched"}
+                  <span className="text-[12px] font-semibold text-[var(--tb-ink-secondary)]">
+                    {reply.matchedFieldId
+                      ? formatFieldLabel(reply.matchedFieldId)
+                      : "Unmatched"}
                   </span>
 
-                  <span className={`rounded-full px-2 py-1 text-xs ${
-                    reply.status === "accepted"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : reply.status === "rejected"
-                        ? "bg-rose-50 text-rose-700"
-                        : "bg-amber-50 text-amber-800"
-                  }`}>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                      reply.status === "accepted"
+                        ? "border-[var(--tb-confirmed-border)] bg-[var(--tb-confirmed-bg)] text-[var(--tb-confirmed-ink)]"
+                        : reply.status === "rejected"
+                          ? "border-[var(--tb-missing-border)] bg-[var(--tb-missing-bg)] text-[var(--tb-missing-ink)]"
+                          : "border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] text-[var(--tb-unclear-ink)]"
+                    }`}
+                  >
                     {reply.status.replace(/_/g, " ")}
                   </span>
-
                 </div>
 
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                <p className="mt-2 whitespace-pre-wrap break-words text-[13px] leading-[1.5] text-[var(--tb-ink)]">
                   {reply.text}
                 </p>
 
                 {reply.status === "pending_confirmation" ? (
-                  <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
-
+                  <div className="mt-3 space-y-2 border-t border-[var(--tb-border)] pt-3">
                     <label
                       htmlFor={`reply-field-${reply.replyId}`}
-                      className="block text-xs font-medium text-slate-700"
+                      className="block text-[12px] font-medium text-[var(--tb-ink-secondary)]"
                     >
                       Requirement field (required to accept)
                     </label>
@@ -327,12 +358,9 @@ export default function ReplyPanel({
                         }))
                       }
                       disabled={decidingReplyId !== null}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                      className="h-9 w-full rounded-[8px] border border-[var(--tb-border)] bg-[var(--tb-surface)] px-2.5 text-[13px] text-[var(--tb-ink)]"
                     >
-                      <option value="">
-                        Select a requirement field
-                      </option>
-
+                      <option value="">Select a requirement field</option>
                       {FIELD_IDS.map((fieldId) => (
                         <option key={fieldId} value={fieldId}>
                           {formatFieldLabel(fieldId)}
@@ -341,14 +369,11 @@ export default function ReplyPanel({
                     </select>
 
                     <div className="flex flex-wrap gap-2">
-
                       <button
                         type="button"
-                        onClick={() =>
-                          handleReplyDecision(reply, true)
-                        }
+                        onClick={() => handleReplyDecision(reply, true)}
                         disabled={decidingReplyId !== null}
-                        className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                        className="tb-btn-press cursor-pointer rounded-[8px] bg-[var(--tb-forest)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[var(--tb-forest-hover)] disabled:opacity-50"
                       >
                         {decidingReplyId === reply.replyId
                           ? "Saving..."
@@ -357,50 +382,42 @@ export default function ReplyPanel({
 
                       <button
                         type="button"
-                        onClick={() =>
-                          handleReplyDecision(reply, false)
-                        }
+                        onClick={() => handleReplyDecision(reply, false)}
                         disabled={decidingReplyId !== null}
-                        className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        className="tb-btn-press cursor-pointer rounded-[8px] border border-[var(--tb-missing-border)] bg-[var(--tb-surface-pure)] px-3 py-1.5 text-[12px] font-medium text-[var(--tb-missing-ink)] hover:bg-[var(--tb-missing-bg)] disabled:opacity-50"
                       >
                         Reject reply
                       </button>
-
                     </div>
                   </div>
                 ) : null}
-
               </article>
             ))}
-
           </div>
         </div>
       ) : null}
 
       {changeEvents.length > 0 ? (
-        <div className="mt-6 border-t border-slate-200 pt-5">
-
-          <h4 className="mb-3 text-sm font-semibold text-slate-900">
-            Change history
+        <div className="tb-result-reveal rounded-[12px] border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] p-4">
+          <h4 className="font-serif text-[16px] font-semibold text-[var(--tb-ink)]">
+            Requirement Change History
           </h4>
-
-          <div className="space-y-2">
-            {changeEvents.map((change) => (
+          <div className="mt-2.5 space-y-2">
+            {changeEvents.map((change, idx) => (
               <article
                 key={change.changeId}
-                className="rounded-xl border border-slate-200 p-3"
+                style={{ "--stagger-idx": idx }}
+                className="tb-stagger-item tb-card-interactive rounded-[10px] border border-[var(--tb-border)] bg-[var(--tb-surface-pure)] p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-slate-800">
-                    {change.fieldId}
+                  <span className="text-[13px] font-semibold text-[var(--tb-ink)]">
+                    {formatFieldLabel(change.fieldId)}
                   </span>
-
-                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700">
+                  <span className="rounded-full border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-2 py-0.5 text-[11px] font-medium uppercase text-[var(--tb-ink-secondary)]">
                     {change.changeType.replace(/_/g, " ")}
                   </span>
                 </div>
-
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-1.5 text-[12.5px] text-[var(--tb-ink-secondary)]">
                   {change.summary}
                 </p>
               </article>
@@ -408,7 +425,6 @@ export default function ReplyPanel({
           </div>
         </div>
       ) : null}
-
-    </section>
+    </div>
   );
 }

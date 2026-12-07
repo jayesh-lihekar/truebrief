@@ -1,161 +1,169 @@
 "use client";
 
-import { useState } from "react";
-import RequestInput from "../components/RequestInput.jsx";
-import ResultsSummary from "../components/ResultsSummary.jsx";
-import RequirementList from "../components/RequirementList.jsx";
-import OriginalText from "../components/OriginalText.jsx";
+import { useCallback, useEffect, useState } from "react";
+import IntroOverlay from "../components/IntroOverlay.jsx";
 import OutputTabs from "../components/OutputTabs.jsx";
-import ReplyPanel from "../components/ReplyPanel.jsx";
-import ThemeToggle from "../components/ThemeToggle.jsx";
+import RequestInput from "../components/RequestInput.jsx";
+import {
+  ExamplesView,
+  LearnView,
+  SavedBriefsView,
+} from "../components/SecondaryViews.jsx";
+import Sidebar from "../components/Sidebar.jsx";
+import TopBar from "../components/TopBar.jsx";
 import { useAnalysis } from "../hooks/useAnalysis.js";
 import { useSavedBriefs } from "../hooks/useSavedBriefs.js";
 
-function ChecklistOutput({ checklist = [] }) {
-  if (!checklist.length) {
-    return <div className="empty-state">No checklist items were generated.</div>;
+function applyThemeToDocument(nextTheme) {
+  const root = document.documentElement;
+  root.dataset.theme = nextTheme;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute("content", nextTheme);
   }
-
-  const groups = [
-    { id: "deliverable", title: "Deliverables" },
-    { id: "resolve_before_start", title: "Resolve before work begins" },
-  ];
-
-  return (
-    <div className="space-y-6">
-      {groups.map((group) => {
-        const entries = checklist.filter((item) => item.group === group.id);
-        if (!entries.length) return null;
-
-        return (
-          <section key={group.id}>
-            <h3 className="mb-3 font-semibold text-slate-900">{group.title}</h3>
-            <ul className="space-y-2">
-              {entries.map((item) => (
-                <li key={item.itemId} className="panel flex gap-3 p-4">
-                  <span aria-hidden="true" className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-slate-400" />
-                  <div>
-                    <p className="text-sm leading-6 text-slate-800">{item.text}</p>
-                    {item.fieldId ? (
-                      <p className="mt-1 text-xs text-slate-400">{item.fieldId}</p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
+  try {
+    const bootSheet = window.__tbBootDarkSheet;
+    if (bootSheet && "adoptedStyleSheets" in document) {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        (sheet) => sheet !== bootSheet
+      );
+      window.__tbBootDarkSheet = null;
+    }
+  } catch {
+    // Ignore CSSStyleSheet cleanup errors
+  }
 }
 
-function QuestionsOutput({ questions = [] }) {
-  if (!questions.length) {
-    return <div className="empty-state">No clarification questions are required.</div>;
+function readStoredTheme() {
+  try {
+    const primary = window.localStorage.getItem("truebrief-theme");
+    if (primary === "dark" || primary === "light") return primary;
+    const legacy = window.localStorage.getItem("truebrief.color-scheme");
+    if (legacy === "dark" || legacy === "light") return legacy;
+  } catch {
+    // Ignore restricted storage
   }
-
-  return (
-    <div className="space-y-3">
-      {questions.map((question, index) => (
-        <article key={question.questionId} className="panel p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-900">{index + 1}. {question.text}</p>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-700">
-              {question.priority} priority
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            {question.fieldId} {"\u00B7"} {question.unresolvedStatus}
-          </p>
-          {question.evidence?.length ? (
-            <div className="mt-3 space-y-2">
-              {question.evidence.map((entry) => (
-                <blockquote key={entry.evidenceId} className="border-l-2 border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                  {entry.quote}
-                </blockquote>
-              ))}
-            </div>
-          ) : null}
-        </article>
-      ))}
-    </div>
-  );
+  return "light";
 }
 
-export default function Home() {
-  const [requestText, setRequestText] = useState("");
-  const [activeTab, setActiveTab] = useState("Brief");
-  const [replySession, setReplySession] = useState(0);
+export default function HomePage() {
+  const [activeSection, setActiveSection] = useState("analyze");
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [activeTab, setActiveTab] = useState("brief");
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [activeEvidenceId, setActiveEvidenceId] = useState(null);
   const [requirementNavigationKey, setRequirementNavigationKey] = useState(0);
   const [evidenceNavigationKey, setEvidenceNavigationKey] = useState(0);
 
+  // Both SSR and initial client render start with identical deterministic values.
+  const [theme, setTheme] = useState("light");
+  const [introActive, setIntroActive] = useState(false);
+
   const {
-    data,
+    requestText,
     sourceText,
-    isLoading,
+    briefState,
+    analysis,
+    isAnalyzing,
     error,
+    setRequestText,
+    clearRequest,
     analyze,
+    updateBriefOverview,
+    toggleChecklistItem,
+    applyReplyState,
     restore,
-    reset,
   } = useAnalysis();
 
-  const {
-    briefs,
-    isLoaded,
-    storageError,
-    saveBrief,
-    removeBrief,
-  } = useSavedBriefs();
+  const { briefs, storageError, saveBrief, removeBrief } = useSavedBriefs();
 
-  const items = Array.isArray(data?.items) ? data.items : [];
-  const originalSource = Array.isArray(data?.sourceSegments)
-    ? data.sourceSegments.find((source) => source.sourceType === "original")
-    : null;
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      const resolved = readStoredTheme();
+      setTheme(resolved);
+      applyThemeToDocument(resolved);
+    });
 
-  async function handleAnalyze() {
+    function handleStorage(event) {
+      if (
+        event.key === "truebrief-theme" ||
+        event.key === "truebrief.color-scheme"
+      ) {
+        const resolved = event.newValue === "dark" ? "dark" : "light";
+        setTheme(resolved);
+        applyThemeToDocument(resolved);
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  const handleIntroActiveChange = useCallback((active) => {
+    setIntroActive(active);
+  }, []);
+
+  function handleToggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    const root = document.documentElement;
+    root.classList.add("tb-theme-animating");
+    window.setTimeout(() => {
+      root.classList.remove("tb-theme-animating");
+    }, 320);
+
+    try {
+      window.localStorage.setItem("truebrief-theme", nextTheme);
+      window.localStorage.setItem("truebrief.color-scheme", nextTheme);
+    } catch {
+      // Ignore storage write errors
+    }
+    setTheme(nextTheme);
+    applyThemeToDocument(nextTheme);
+  }
+
+  async function handleAnalyze(overrideText) {
     setSelectedStatus(null);
     setActiveEvidenceId(null);
-    const result = await analyze(requestText);
+    const result = await analyze(overrideText);
     if (result) {
-      setActiveTab("Brief");
-      setReplySession((value) => value + 1);
+      setActiveTab("brief");
     }
   }
 
-  function handleSave() {
-    const saved = saveBrief({ requestText: sourceText, analysis: data });
-    if (saved) window.alert("Brief saved in this browser.");
+  function handleSaveCurrentBrief() {
+    if (!briefState) return;
+    const saved = saveBrief({
+      requestText: sourceText,
+      analysis,
+      briefState,
+    });
+    if (saved) {
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 1800);
+    }
   }
 
-  function handleRestore(brief) {
-    setSelectedStatus(null);
-    setActiveEvidenceId(null);
-    const restoredText = brief.requestText || brief.analysis?.sourceSegments?.find(
-      (source) => source.sourceType === "original"
-    )?.text || "";
-    setRequestText(restoredText);
-    restore({ ...brief, requestText: restoredText });
-    setActiveTab("Brief");
-    setReplySession((value) => value + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  async function handleLoadExample(exampleText) {
+    setRequestText(exampleText);
+    setActiveSection("analyze");
+    await handleAnalyze(exampleText);
   }
 
-  function handleNewAnalysis() {
+  function handleOpenSavedBrief(savedRecord) {
     setSelectedStatus(null);
     setActiveEvidenceId(null);
-    setRequestText("");
-    reset();
-    setActiveTab("Brief");
-    setReplySession((value) => value + 1);
+    restore(savedRecord);
+    setActiveTab("brief");
+    setActiveSection("analyze");
   }
 
   function handleStatusSelect(status) {
     setSelectedStatus(status);
     setActiveEvidenceId(null);
-    setActiveTab("Requirements");
+    setActiveTab("requirements");
     setRequirementNavigationKey((value) => value + 1);
   }
 
@@ -165,119 +173,105 @@ export default function Home() {
     setEvidenceNavigationKey((value) => value + 1);
   }
 
-  function handleReplyAnalysisUpdate(nextAnalysis) {
-    restore({ requestText: sourceText, analysis: nextAnalysis });
-  }
-
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-slate-950">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-slate-950 text-sm font-bold text-white">TB</div>
-            <div>
-              <p className="font-semibold tracking-tight">TrueBrief</p>
-              <p className="text-xs text-slate-500">Client request intelligence</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-500">MVP | Rules engine</span>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-[var(--tb-canvas)] text-[var(--tb-ink)]">
+      <IntroOverlay onIntroActiveChange={handleIntroActiveChange} />
 
-      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <section className="mb-8 max-w-3xl">
-          <p className="eyebrow">TURN MESSAGES INTO CLARITY</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Understand the request before the work begins.</h1>
-          <p className="mt-3 text-base leading-7 text-slate-500">Paste a client's message to generate a structured brief, verify requirements, and identify what still needs clarification.</p>
-        </section>
-
-        <RequestInput
-          value={requestText}
-          onChange={setRequestText}
-          onSubmit={handleAnalyze}
-          isLoading={isLoading}
-          error={error}
+      <div
+        data-tb-shell=""
+        data-dashboard-ready={introActive ? "waiting" : "ready"}
+        className="flex min-h-screen flex-col"
+      >
+        <TopBar
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onSaveBrief={handleSaveCurrentBrief}
+          savedNotice={savedNotice}
+          briefVersion={briefState?.version ?? 1}
         />
 
-        {isLoaded && briefs.length > 0 ? (
-          <section className="mt-6 panel p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="font-semibold">Saved briefs</h2>
-              <span className="text-xs text-slate-400">Stored locally in this browser</span>
-            </div>
-            <div className="space-y-2">
-              {briefs.map((brief) => (
-                <div key={brief.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
-                  <button type="button" onClick={() => handleRestore(brief)} className="min-w-0 flex-1 text-left">
-                    <span className="block truncate text-sm font-medium text-slate-800">{brief.title}</span>
-                    <span className="text-xs text-slate-400">{brief.savedAt ? new Date(brief.savedAt).toLocaleString() : "Saved brief"}</span>
-                  </button>
-                  <button type="button" onClick={() => removeBrief(brief.id)} className="px-2 py-1 text-xs text-slate-500 hover:text-red-700">Delete</button>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-        {storageError ? <p role="status" className="mt-3 text-sm text-amber-700">{storageError}</p> : null}
-
-        {data ? (
-          <section className="mt-8 space-y-6" aria-live="polite">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">ANALYSIS RESULTS</p>
-                <h2 className="mt-1 text-2xl font-semibold tracking-tight">Request breakdown</h2>
-                <p className="mt-1 text-xs text-slate-400">Version {data.version} {"\u00B7"} {data.processingMode.replace(/_/g, " ")}</p>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" onClick={handleSave} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium hover:bg-slate-50">Save brief</button>
-                <button type="button" onClick={handleNewAnalysis} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700">New analysis</button>
-              </div>
-            </div>
-
-            <ResultsSummary data={data} sourceText={sourceText} onSelectStatus={handleStatusSelect} selectedStatus={selectedStatus} />
-
-            <section className="panel p-4 sm:p-6">
-              <OutputTabs activeTab={activeTab} onChange={setActiveTab} />
-              <div className="pt-5">
-                {activeTab === "Requirements" ? (
-                  <RequirementList items={items} selectedStatus={selectedStatus} navigationKey={requirementNavigationKey} onClearFilter={() => setSelectedStatus(null)} onEvidenceSelect={handleEvidenceSelect} />
-                ) : activeTab === "Brief" ? (
-                  <div className="rounded-xl bg-slate-50 p-4 sm:p-5">
-                    <h3 className="mb-3 font-semibold text-slate-900">Generated project brief</h3>
-                    <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-7 text-slate-700">{data.projectBrief}</pre>
-                  </div>
-                ) : activeTab === "Deliverables" ? (
-                  <ChecklistOutput checklist={data.checklist || []} />
-                ) : (
-                  <QuestionsOutput questions={data.questions || []} />
-                )}
-              </div>
-            </section>
-
-            <OriginalText
-              text={originalSource?.text || sourceText}
-              sourceId={originalSource?.sourceId}
-              items={items}
-              activeEvidenceId={activeEvidenceId}
-              navigationKey={evidenceNavigationKey}
-            />
-
-            <ReplyPanel
-              key={replySession}
-              analysis={data}
-              originalRequest={originalSource}
-              onAnalysisUpdate={handleReplyAnalysisUpdate}
-            />
-          </section>
+        {storageError ? (
+          <div className="mx-auto w-full max-w-[1440px] px-4 pt-3 lg:px-5">
+            <p
+              role="status"
+              className="rounded-[10px] border border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] px-3.5 py-2 text-[12.5px] text-[var(--tb-unclear-ink)]"
+            >
+              {storageError}
+            </p>
+          </div>
         ) : null}
 
-        <footer className="mt-12 border-t border-slate-200 pt-5 text-xs leading-6 text-slate-400">
-          TrueBrief MVP. Review extracted requirements and source evidence before relying on the generated brief.
-        </footer>
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-4 lg:flex-row lg:items-stretch lg:gap-4 lg:px-5 lg:py-5">
+          <Sidebar
+            activeSection={activeSection}
+            onSelectSection={setActiveSection}
+            savedCount={briefs.length}
+          />
+
+          {activeSection === "analyze" && (
+            <div
+              key="view-analyze"
+              className="tb-view-enter flex min-w-0 flex-1 flex-col gap-4 lg:flex-row lg:items-stretch"
+            >
+              <RequestInput
+                value={requestText}
+                onChange={setRequestText}
+                onClear={clearRequest}
+                onAnalyze={() => handleAnalyze()}
+                isAnalyzing={isAnalyzing}
+                error={error}
+              />
+
+              <OutputTabs
+                briefState={briefState}
+                analysis={analysis}
+                sourceText={sourceText}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                selectedStatus={selectedStatus}
+                onSelectStatus={handleStatusSelect}
+                onClearStatusFilter={() => setSelectedStatus(null)}
+                requirementNavigationKey={requirementNavigationKey}
+                activeEvidenceId={activeEvidenceId}
+                evidenceNavigationKey={evidenceNavigationKey}
+                onEvidenceSelect={handleEvidenceSelect}
+                isAnalyzing={isAnalyzing}
+                error={error}
+                onUpdateBriefOverview={updateBriefOverview}
+                onToggleChecklistItem={toggleChecklistItem}
+                onApplyReplyState={applyReplyState}
+                onSaveBrief={handleSaveCurrentBrief}
+                savedNotice={savedNotice}
+              />
+            </div>
+          )}
+
+          {activeSection === "briefs" && (
+            <div key="view-briefs" className="tb-view-enter flex min-w-0 flex-1">
+              <SavedBriefsView
+                savedBriefs={briefs}
+                currentBriefState={briefState}
+                onSaveCurrent={handleSaveCurrentBrief}
+                onOpenBrief={handleOpenSavedBrief}
+                onDeleteBrief={removeBrief}
+                onGoAnalyze={() => setActiveSection("analyze")}
+              />
+            </div>
+          )}
+
+          {activeSection === "examples" && (
+            <div key="view-examples" className="tb-view-enter flex min-w-0 flex-1">
+              <ExamplesView onSelectExample={handleLoadExample} />
+            </div>
+          )}
+
+          {activeSection === "learn" && (
+            <div key="view-learn" className="tb-view-enter flex min-w-0 flex-1">
+              <LearnView onGoAnalyze={() => setActiveSection("analyze")} />
+            </div>
+          )}
+        </main>
       </div>
-    </main>
+    </div>
   );
 }

@@ -9,23 +9,27 @@ export default function ThemeToggle() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let initialTheme = "light";
+    const frameId = window.requestAnimationFrame(() => {
+      let initialTheme = "light";
 
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
 
-      if (saved === "dark" || saved === "light") {
-        initialTheme = saved;
-      } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        initialTheme = "dark";
+        if (saved === "dark" || saved === "light") {
+          initialTheme = saved;
+        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          initialTheme = "dark";
+        }
+      } catch {
+        // Use light theme when browser storage is unavailable.
       }
-    } catch {
-      // Use light theme when browser storage is unavailable.
-    }
 
-    document.documentElement.dataset.theme = initialTheme;
-    setTheme(initialTheme);
-    setReady(true);
+      document.documentElement.dataset.theme = initialTheme;
+      setTheme(initialTheme);
+      setReady(true);
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
   }, []);
 
   function toggleTheme() {
