@@ -53,3 +53,7 @@ next-env.d.ts
 /*.zip
 /AUDIT.md
 /FINAL_AUDIT_REPORT.md
+
+# test output
+test-results/
+playwright-report/

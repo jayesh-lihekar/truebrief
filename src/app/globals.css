@@ -1,8 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f7f8fa;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --border: #e2e8f0;
+  --muted: #64748b;
+  --muted-soft: #94a3b8;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #e5e7eb;
+  --surface: #111827;
+  --surface-muted: #1e293b;
+  --border: #334155;
+  --muted: #a1a1aa;
+  --muted-soft: #94a3b8;
 }
 
 @theme inline {
@@ -12,15 +29,172 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  min-height: 100%;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+button,
+textarea,
+input,
+select {
+  font: inherit;
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.035);
+}
+
+.eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.empty-state {
+  border: 1px dashed var(--border);
+  border-radius: 1rem;
+  background: var(--surface-muted);
+  padding: 2rem 1.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* Dark theme compatibility for existing Tailwind components. */
+
+html[data-theme="dark"] [class~="bg-white"] {
+  background-color: var(--surface) !important;
+}
+
+html[data-theme="dark"] [class~="bg-[#f7f8fa]"] {
+  background-color: var(--background) !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-50"],
+html[data-theme="dark"] [class~="bg-slate-100"] {
+  background-color: var(--surface-muted) !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-200"] {
+  background-color: #334155 !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-950"] {
+  background-color: #334155 !important;
+}
+
+html[data-theme="dark"] [class~="hover:bg-slate-700"]:hover {
+  background-color: #475569 !important;
+}
+
+html[data-theme="dark"] [class~="hover:bg-slate-50"]:hover,
+html[data-theme="dark"] [class~="hover:bg-slate-100"]:hover {
+  background-color: #334155 !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-950"],
+html[data-theme="dark"] [class~="text-slate-900"],
+html[data-theme="dark"] [class~="text-slate-800"],
+html[data-theme="dark"] [class~="text-slate-700"],
+html[data-theme="dark"] [class~="text-slate-600"] {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-500"] {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-400"] {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] [class~="border-slate-200"],
+html[data-theme="dark"] [class~="border-slate-300"] {
+  border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] [class~="border-slate-950"] {
+  border-color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] [class~="bg-emerald-50"] {
+  background-color: #12372f !important;
+}
+
+html[data-theme="dark"] [class~="text-emerald-700"] {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] [class~="bg-amber-50"] {
+  background-color: #422d12 !important;
+}
+
+html[data-theme="dark"] [class~="text-amber-700"],
+html[data-theme="dark"] [class~="text-amber-800"] {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] [class~="bg-rose-50"] {
+  background-color: #451d2b !important;
+}
+
+html[data-theme="dark"] [class~="text-rose-700"] {
+  color: #fda4af !important;
+}
+
+html[data-theme="dark"] [class~="bg-amber-100"] {
+  background-color: #78350f !important;
+}
+
+html[data-theme="dark"] [class~="bg-amber-200"] {
+  background-color: #92400e !important;
+}
+
+html[data-theme="dark"] [class~="bg-sky-50/40"] {
+  background-color: rgb(12 74 110 / 0.22) !important;
+}
+
+html[data-theme="dark"] [class~="ring-sky-300"] {
+  --tw-ring-color: #38bdf8;
+}
+
+html[data-theme="dark"] [class~="ring-slate-300"] {
+  --tw-ring-color: #64748b;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: var(--surface-muted);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] ::selection {
+  background: #334155;
+  color: #ffffff;
 }
