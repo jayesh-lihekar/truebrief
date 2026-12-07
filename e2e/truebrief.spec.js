@@ -37,6 +37,7 @@ async function openClientReplyTracking(page) {
 
   await expect(
     page.getByRole("heading", {
+      level: 1,
       name: "Client Reply Tracking",
       exact: true,
     })
@@ -74,7 +75,7 @@ test.describe("TrueBrief browser E2E", () => {
       expect(countMatch).toBeTruthy();
       const count = Number(countMatch[1]);
 
-      await expect(page.getByRole("status")).toHaveText(
+      await expect(page.locator('p[role="status"]')).toHaveText(
         `Showing ${count} ${status} requirement(s)`
       );
 
