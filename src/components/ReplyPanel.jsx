@@ -372,8 +372,9 @@ export default function ReplyPanel({
                           [reply.replyId]: event.target.value,
                         }))
                       }
-                      disabled={decidingReplyId !== null}
-                      className="h-9 w-full rounded-[8px] border border-[var(--tb-border)] bg-[var(--tb-surface)] px-2.5 text-[13px] text-[var(--tb-ink)]"
+                      disabled={decidingReplyId !== null || Boolean(reply.questionId)}
+                      aria-describedby={reply.questionId ? `reply-field-help-${reply.replyId}` : undefined}
+                      className="h-9 w-full rounded-[8px] border border-[var(--tb-border)] bg-[var(--tb-surface)] px-2.5 text-[13px] text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <option value="">Select a requirement field</option>
                       {FIELD_IDS.map((fieldId) => (
@@ -382,6 +383,14 @@ export default function ReplyPanel({
                         </option>
                       ))}
                     </select>
+                    {reply.questionId ? (
+                      <p
+                        id={`reply-field-help-${reply.replyId}`}
+                        className="text-[11.5px] text-[var(--tb-ink-muted)]"
+                      >
+                        Field locked to the linked clarification question
+                      </p>
+                    ) : null}
 
                     <div className="flex flex-wrap gap-2">
                       <button
