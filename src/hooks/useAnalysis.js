@@ -71,7 +71,7 @@ export function useAnalysis() {
           JSON.stringify({
             briefState: briefState?.currentAnalysis ? briefState : null,
             requestText:
-              briefState?.originalRequest?.text || requestText || "",
+              requestText || briefState?.originalRequest?.text || "",
             savedAt: new Date().toISOString(),
           })
         );
