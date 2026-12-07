@@ -163,7 +163,7 @@ test.describe("TrueBrief browser E2E", () => {
 
     // The UI renders the numeric counter without a trailing "characters" label.
     await expect(
-      page.getByText(/3,000\\s*\\/\\s*3,000/)
+      page.getByText(/3,000\s*\/\s*3,000/)
     ).toBeVisible();
   });
 
