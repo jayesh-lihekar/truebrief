@@ -104,18 +104,35 @@ export default function ReplyPanel({
           ? questionId
           : null;
 
+      // Submit through the pending path for every reply. Keep any selected
+      // question link locally so the confirmation endpoint can validate it
+      // when the user explicitly accepts the reply.
       const result = await submitReply({
         briefState: workingState,
         newReply: {
           text: replyText.trim(),
-          questionId: linkedQuestionId,
+          questionId: null,
         },
       });
+
+      const linkedQuestion = linkedQuestionId
+        ? workingState.currentAnalysis.questions.find(
+            (question) => question.questionId === linkedQuestionId
+          )
+        : null;
+      const pendingReply = {
+        ...result.reply,
+        questionId: linkedQuestionId,
+        matchedFieldId:
+          linkedQuestion?.fieldId || result.reply.matchedFieldId || null,
+        matchConfirmed: false,
+        status: "pending_confirmation",
+      };
 
       const nextState = {
         ...workingState,
         version: result.analysis.version,
-        replies: [...(workingState.replies || []), result.reply],
+        replies: [...(workingState.replies || []), pendingReply],
         currentAnalysis: result.analysis,
         changeHistory: [
           ...(workingState.changeHistory || []),
@@ -125,16 +142,14 @@ export default function ReplyPanel({
 
       setFieldSelections((previous) => ({
         ...previous,
-        [result.reply.replyId]: result.reply.matchedFieldId || "",
+        [pendingReply.replyId]: pendingReply.matchedFieldId || "",
       }));
 
       setReplyText("");
       setQuestionId("");
 
       setNotice(
-        result.reply.status === "accepted"
-          ? "Reply processed and analysis updated."
-          : "Reply saved as pending confirmation."
+        "Reply saved as pending confirmation. Review the field, then accept or reject it."
       );
 
       onStateUpdate?.(nextState);
@@ -282,7 +297,7 @@ export default function ReplyPanel({
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11.5px] text-[var(--tb-ink-muted)]">
-            Linked replies update immediately; unlinked replies require confirmation.
+            Every reply requires your confirmation before it can update the brief.
           </p>
           <button
             type="submit"
