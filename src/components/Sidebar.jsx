@@ -12,6 +12,7 @@ import {
 const NAV_ITEMS = [
   { id: "analyze", label: "Analyze", Icon: SparklesIcon },
   { id: "briefs", label: "Briefs", Icon: LayersIcon },
+  { id: "client-replies", label: "Client Reply Tracking", Icon: LayersIcon },
   { id: "examples", label: "Examples", Icon: BookOpenIcon },
   { id: "learn", label: "Learn", Icon: PlaySquareIcon },
 ];

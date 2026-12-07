@@ -2,10 +2,6 @@
 
 import { useCallback, useState } from "react";
 import { analyzeRequest } from "../lib/api/client.js";
-import {
-  DEFAULT_REQUEST_TEXT,
-  INITIAL_BRIEF_STATE,
-} from "../lib/sampleData.js";
 import { MAX_INPUT_CHARS } from "../shared/constants.js";
 
 function waitMinimum(ms) {
@@ -41,8 +37,8 @@ export function buildBriefStateFromAnalysis(analysis, fallbackText = "") {
 }
 
 export function useAnalysis() {
-  const [requestText, setRequestText] = useState(DEFAULT_REQUEST_TEXT);
-  const [briefState, setBriefState] = useState(INITIAL_BRIEF_STATE);
+  const [requestText, setRequestText] = useState("");
+  const [briefState, setBriefState] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -152,7 +148,7 @@ export function useAnalysis() {
   }, []);
 
   const reset = useCallback(() => {
-    setBriefState(INITIAL_BRIEF_STATE);
+    setBriefState(null);
     setRequestText("");
     setError("");
     setIsLoading(false);

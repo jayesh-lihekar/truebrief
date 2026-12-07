@@ -27,7 +27,7 @@ export default function RequestInput({
   return (
     <section
       aria-labelledby="create-brief-heading"
-      className="tb-enter-card-left flex w-full shrink-0 flex-col rounded-[16px] border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 shadow-[var(--tb-shadow-card)] lg:w-[350px] xl:w-[372px]"
+      className="tb-enter-card-left flex w-full shrink-0 flex-col rounded-[16px] border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 shadow-[var(--tb-shadow-card)] w-full"
     >
       <h1
         id="create-brief-heading"
@@ -97,7 +97,7 @@ export default function RequestInput({
         <button
           type="submit"
           disabled={busy || value.trim().length === 0}
-          className="tb-btn-press group relative mt-4 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-[var(--tb-forest)] px-4 text-[14.5px] font-medium text-white shadow-xs hover:bg-[var(--tb-forest-hover)] hover:shadow-md active:bg-[var(--tb-forest-active)] disabled:cursor-not-allowed disabled:opacity-70"
+          className="tb-btn-press group relative mt-4 inline-flex h-[46px] min-w-[190px] w-auto self-end cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-[var(--tb-forest)] px-4 text-[14.5px] font-medium text-white shadow-xs hover:bg-[var(--tb-forest-hover)] hover:shadow-md active:bg-[var(--tb-forest-active)] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {busy && (
             <span

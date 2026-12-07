@@ -5,6 +5,7 @@ import IntroOverlay from "../components/IntroOverlay.jsx";
 import OutputTabs from "../components/OutputTabs.jsx";
 import RequestInput from "../components/RequestInput.jsx";
 import {
+  ClientReplyTrackingView,
   ExamplesView,
   LearnView,
   SavedBriefsView,
@@ -211,7 +212,7 @@ export default function HomePage() {
           {activeSection === "analyze" && (
             <div
               key="view-analyze"
-              className="tb-view-enter flex min-w-0 flex-1 flex-col gap-4 lg:flex-row lg:items-stretch"
+              className="tb-view-enter flex min-w-0 flex-1 flex-col gap-5"
             >
               <RequestInput
                 value={requestText}
@@ -268,6 +269,22 @@ export default function HomePage() {
           {activeSection === "learn" && (
             <div key="view-learn" className="tb-view-enter flex min-w-0 flex-1">
               <LearnView onGoAnalyze={() => setActiveSection("analyze")} />
+            </div>
+          )}
+          {activeSection === "client-replies" && (
+            <div
+              key="view-client-replies"
+              className="tb-view-enter flex min-w-0 flex-1"
+            >
+              <ClientReplyTrackingView
+                briefState={briefState}
+                analysis={analysis}
+                originalRequest={analysis?.sourceSegments?.find(
+                  (source) => source.sourceType === "original"
+                )}
+                onApplyReplyState={applyReplyState}
+                onGoAnalyze={() => setActiveSection("analyze")}
+              />
             </div>
           )}
         </main>

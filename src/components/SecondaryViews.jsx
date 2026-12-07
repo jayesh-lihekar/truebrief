@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
 import { EXAMPLE_REQUESTS } from "../lib/sampleData.js";
+import ReplyPanel from "./ReplyPanel.jsx";
 import {
   ArrowRightIcon,
   ArrowsExchangeIcon,
@@ -276,6 +279,153 @@ export function LearnView({ onGoAnalyze }) {
           </li>
         </ol>
       </div>
+    </section>
+  );
+}
+
+
+export function ClientReplyTrackingView({
+  briefState,
+  analysis,
+  originalRequest,
+  onApplyReplyState,
+  onGoAnalyze,
+}) {
+  const [selectedQuestionId, setSelectedQuestionId] = useState("");
+  const [copiedQuestions, setCopiedQuestions] = useState(false);
+
+  const questions = analysis?.questions || [];
+
+  async function handleCopyQuestions() {
+    if (!questions.length) return;
+
+    const text = questions
+      .map((question, index) => `${index + 1}. ${question.text}`)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedQuestions(true);
+      window.setTimeout(() => setCopiedQuestions(false), 1800);
+    } catch {
+      setCopiedQuestions(false);
+    }
+  }
+
+  return (
+    <section className="flex-1 min-w-0 rounded-[16px] border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 shadow-[var(--tb-shadow-card)] sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-[23px] font-semibold text-[var(--tb-ink)]">
+            Client Reply Tracking
+          </h1>
+          <p className="mt-1 text-[13px] text-[var(--tb-ink-secondary)]">
+            Manage clarification questions, record client replies, and track confirmed requirement changes.
+          </p>
+        </div>
+
+        {!analysis && (
+          <button
+            type="button"
+            onClick={onGoAnalyze}
+            className="tb-btn-press rounded-[8px] bg-[var(--tb-forest)] px-4 py-2 text-[13px] font-medium text-white"
+          >
+            Go to Analyze
+          </button>
+        )}
+      </div>
+
+      {!analysis ? (
+        <div className="mt-6 rounded-[12px] border border-dashed border-[var(--tb-border-strong)] bg-[var(--tb-surface-pure)] p-8 text-center">
+          <h2 className="font-serif text-[17px] font-semibold text-[var(--tb-ink)]">
+            No active brief yet
+          </h2>
+          <p className="mt-2 text-[13px] text-[var(--tb-ink-secondary)]">
+            Analyze a client request first. Its clarification questions will appear here.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="mt-6 rounded-[12px] border border-[var(--tb-border)] bg-[var(--tb-surface-pure)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-[18px] font-semibold text-[var(--tb-ink)]">
+                  Clarification Questions
+                </h2>
+                <p className="mt-1 text-[12px] text-[var(--tb-ink-secondary)]">
+                  {questions.length} questions from the active analysis
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={!questions.length}
+                onClick={handleCopyQuestions}
+                className="tb-btn-press rounded-[8px] border border-[var(--tb-border)] px-3 py-2 text-[12px] font-medium text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {copiedQuestions ? "Copied!" : "Copy Questions"}
+              </button>
+            </div>
+
+            {questions.length === 0 ? (
+              <p className="mt-4 text-[13px] text-[var(--tb-ink-secondary)]">
+                No clarification questions were generated for this brief.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-2">
+                {questions.map((question, index) => {
+                  const priority = (question.priority || "medium").toLowerCase();
+                  const priorityClass =
+                    priority === "high"
+                      ? "bg-[var(--tb-missing-bg)] text-[var(--tb-missing-ink)] border-[var(--tb-missing-border)]"
+                      : priority === "low"
+                        ? "bg-[var(--tb-surface-muted)] text-[var(--tb-ink-secondary)] border-[var(--tb-border)]"
+                        : "bg-[var(--tb-unclear-bg)] text-[var(--tb-unclear-ink)] border-[var(--tb-unclear-border)]";
+
+                  return (
+                    <button
+                      key={question.id || question.questionId || index}
+                      type="button"
+                      onClick={() =>
+                        setSelectedQuestionId(
+                          question.id || question.questionId || ""
+                        )
+                      }
+                      className={`w-full rounded-[10px] border p-3 text-left transition-colors ${
+                        selectedQuestionId === (question.id || question.questionId)
+                          ? "border-[var(--tb-forest)] bg-[var(--tb-surface-muted)]"
+                          : "border-[var(--tb-border)] bg-[var(--tb-surface)] hover:bg-[var(--tb-surface-muted)]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tb-ink-secondary)]">
+                          Question {index + 1}
+                        </span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${priorityClass}`}>
+                          {priority} priority
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[13px] leading-6 text-[var(--tb-ink)]">
+                        {question.text}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-5">
+            <ReplyPanel
+              briefState={briefState}
+              analysis={analysis}
+              originalRequest={originalRequest}
+              selectedQuestionId={selectedQuestionId}
+              onStateUpdate={onApplyReplyState}
+            />
+          </div>
+        </>
+      )}
     </section>
   );
 }
