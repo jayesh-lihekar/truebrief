@@ -8,6 +8,8 @@ export default function RequestInput({
   onChange,
   onClear,
   onAnalyze,
+  onNewBrief,
+  isComplete = false,
   onSubmit,
   isAnalyzing = false,
   isLoading = false,
@@ -50,14 +52,25 @@ export default function RequestInput({
               <FileTextIcon className="h-4 w-4 text-[var(--tb-ink-secondary)]" />
               <span>Client Request</span>
             </label>
-            <button
+            <div className="flex items-center gap-3">
+              {isComplete ? (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--tb-confirmed-border)] bg-[var(--tb-confirmed-bg)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--tb-confirmed-ink)]"
+                >
+                  <span aria-hidden="true">✓</span>
+                  Complete
+                </span>
+              ) : null}
+              <button
               type="button"
               onClick={onClear}
               disabled={charCount === 0 || busy}
               className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               Clear
-            </button>
+              </button>
+            </div>
           </div>
 
           <textarea
@@ -68,7 +81,7 @@ export default function RequestInput({
             maxLength={maxChars}
             rows={8}
             placeholder="Paste the client's email, message, or brief notes here..."
-            className="min-h-[205px] w-full flex-1 resize-none border-0 bg-[var(--tb-surface-pure)] px-3.5 pt-3 pb-1 text-[13.5px] leading-[1.55] text-[var(--tb-ink)] placeholder:text-[var(--tb-ink-muted)] focus:outline-none"
+            className="min-h-[280px] w-full flex-1 resize-y border-0 bg-[var(--tb-surface-pure)] px-3.5 pt-3 pb-1 text-[13.5px] leading-[1.55] text-[var(--tb-ink)] placeholder:text-[var(--tb-ink-muted)] focus:outline-none"
           />
 
           <div className="flex items-center justify-end bg-[var(--tb-surface-pure)] px-3.5 pt-1 pb-2.5">
@@ -94,10 +107,11 @@ export default function RequestInput({
           </p>
         ) : null}
 
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <button
           type="submit"
           disabled={busy || value.trim().length === 0}
-          className="tb-btn-press group relative mt-4 inline-flex h-[46px] min-w-[190px] w-auto self-end cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-[var(--tb-forest)] px-4 text-[14.5px] font-medium text-white shadow-xs hover:bg-[var(--tb-forest-hover)] hover:shadow-md active:bg-[var(--tb-forest-active)] disabled:cursor-not-allowed disabled:opacity-70"
+          className="tb-btn-press group relative inline-flex h-[46px] min-w-[190px] w-auto cursor-pointer items-center justify-center cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-[var(--tb-forest)] px-4 text-[14.5px] font-medium text-white shadow-xs hover:bg-[var(--tb-forest-hover)] hover:shadow-md active:bg-[var(--tb-forest-active)] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {busy && (
             <span
@@ -119,6 +133,18 @@ export default function RequestInput({
             }`}
           />
         </button>
+        {isComplete ? (
+          <button
+            type="button"
+            onClick={onNewBrief}
+            disabled={busy}
+            className="tb-btn-press inline-flex h-[46px] min-w-[150px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[var(--tb-border-strong)] bg-[var(--tb-surface-pure)] px-4 text-[14px] font-semibold text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <span aria-hidden="true" className="text-[17px] leading-none">+</span>
+            New Brief
+          </button>
+        ) : null}
+        </div>
       </form>
     </section>
   );
