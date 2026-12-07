@@ -546,9 +546,9 @@ export default function OutputTabs({
                   <textarea
                     value={draftBrief}
                     onChange={(event) => setDraftBrief(event.target.value)}
-                    rows={3}
+                    rows={7}
                     aria-label="Edit project overview"
-                    className="mt-1.5 w-full resize-y rounded-[8px] border border-[var(--tb-forest)] bg-[var(--tb-surface-pure)] p-2.5 text-[13.5px] leading-[1.5] text-[var(--tb-ink)] focus:outline-none"
+                    className="mt-1.5 min-h-[180px] w-full resize-y rounded-[8px] border border-[var(--tb-forest)] bg-[var(--tb-surface-pure)] p-3 text-[13.5px] leading-[1.5] text-[var(--tb-ink)] focus:outline-none"
                   />
                 ) : (
                   <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-[1.52] text-[var(--tb-ink)]">
