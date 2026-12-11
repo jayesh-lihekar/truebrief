@@ -31,6 +31,7 @@ const PAGE_DEFINITIONS = Object.freeze([
   { canonical: "Gallery page", aliases: ["gallery page"] },
   { canonical: "Landing page", aliases: ["landing page"] },
   { canonical: "Checkout page", aliases: ["checkout page"] },
+  { canonical: "Shop page", aliases: ["shop page", "store page"] },
   {
     canonical: "Careers page",
     aliases: ["careers page", "career page"],
@@ -186,6 +187,77 @@ function findPageNameMatches(text) {
   return found;
 }
 
+// Bare names allowed inside an explicit page list such as
+// "Pages: home, shop, about, contact". Unknown names produce nothing.
+const LIST_PAGE_NAMES = Object.freeze({
+  home: "Home page",
+  homepage: "Home page",
+  about: "About page",
+  "about us": "About page",
+  contact: "Contact page",
+  "contact us": "Contact page",
+  services: "Services page",
+  products: "Products page",
+  pricing: "Pricing page",
+  faq: "FAQ page",
+  blog: "Blog page",
+  portfolio: "Portfolio page",
+  gallery: "Gallery page",
+  checkout: "Checkout page",
+  shop: "Shop page",
+  store: "Shop page",
+  careers: "Careers page",
+  team: "Team page",
+  testimonials: "Testimonials page",
+  login: "Login page",
+  dashboard: "Dashboard page",
+});
+
+const PAGE_LIST_INTRO_REGEX =
+  /\bpages?\s*(?::|\s(?:include|includes|including|are|needed\s*:))\s*/g;
+
+function findPageListMatches(text) {
+  const found = [];
+
+  for (const intro of text.matchAll(PAGE_LIST_INTRO_REGEX)) {
+    const listStart = intro.index + intro[0].length;
+    const rest = text.slice(listStart);
+    const stop = rest.search(/[.!?;\n]/);
+    const list = stop === -1 ? rest : rest.slice(0, stop);
+
+    // Split on commas and "and"; keep exact offsets of each name.
+    const itemRegex = /[^,]+/g;
+
+    for (const part of list.matchAll(itemRegex)) {
+      let item = part[0];
+      let offset = part.index;
+
+      const andPrefix = item.match(/^\s*(?:and|&)\s+/);
+      if (andPrefix) {
+        offset += andPrefix[0].length;
+        item = item.slice(andPrefix[0].length);
+      }
+
+      const leading = item.match(/^\s*/)[0].length;
+      const name = item.trim();
+      const canonical = LIST_PAGE_NAMES[name.replace(/\s+/g, " ")];
+
+      if (!canonical) continue;
+
+      const start = listStart + offset + leading;
+
+      found.push({
+        start,
+        end: start + name.length,
+        proposedValue: canonical,
+        kind: "concrete",
+      });
+    }
+  }
+
+  return found;
+}
+
 function findPageCountMatches(text) {
   const found = [];
 
@@ -293,6 +365,7 @@ export function detectPageCandidates(source) {
 
   const found = [
     ...findPageNameMatches(matchingText),
+    ...findPageListMatches(matchingText),
     ...findPageCountMatches(matchingText),
   ];
 
