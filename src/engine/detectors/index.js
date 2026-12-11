@@ -75,6 +75,40 @@ function validateSource(source) {
   return true;
 }
 
+/**
+ * Find the character ranges of sentences that are questions.
+ *
+ * A sentence ends at ".", "!", a line break, or a "?" that is followed by
+ * whitespace or the end of the text. A "?" inside a statement, such as
+ * "(or less?)", does not end the sentence, so that statement is kept.
+ */
+export function findQuestionRanges(text) {
+  const ranges = [];
+  let sentenceStart = 0;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    const next = index + 1 < text.length ? text[index + 1] : "";
+
+    if (character === "?" && (next === "" || /\s/.test(next))) {
+      ranges.push({ start: sentenceStart, end: index + 1 });
+      sentenceStart = index + 1;
+    } else if (character === "." || character === "!" || character === "\n") {
+      // Keep decimals and names such as "Next.js" inside one sentence.
+      if (character === "." && next !== "" && !/\s/.test(next)) continue;
+      sentenceStart = index + 1;
+    }
+  }
+
+  return ranges;
+}
+
+function isInsideQuestion(candidate, questionRanges) {
+  return questionRanges.some(
+    (range) => candidate.start >= range.start && candidate.end <= range.end
+  );
+}
+
 function validateCandidate(candidate, detector, source) {
   const parsed = CandidateSchema.safeParse(candidate);
 
@@ -141,6 +175,8 @@ export function runAllDetectors(source) {
 
   const candidates = [];
   const candidateIds = new Set();
+  // Questions ask for information; they are not client statements.
+  const questionRanges = findQuestionRanges(source.text);
 
   for (const detector of DETECTORS) {
     const detected = detector.detect(source);
@@ -160,6 +196,13 @@ export function runAllDetectors(source) {
         throw new Error(
           `Duplicate candidateId detected: ${validCandidate.candidateId}`
         );
+      }
+
+      if (
+        validCandidate.kind === "concrete" &&
+        isInsideQuestion(validCandidate, questionRanges)
+      ) {
+        continue;
       }
 
       candidateIds.add(validCandidate.candidateId);

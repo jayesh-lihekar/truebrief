@@ -95,7 +95,7 @@ const REVISION_REGEX = new RegExp(
 
 const SUPPORT_REGEX = new RegExp(
   `\\b(?:${NUMBER_WORDS}\\s+(?:days?|weeks?|months?|years?)\\s+` +
-  `(?:of\\s+)?(?:post[- ]launch\\s+)?(?:support|maintenance|bug\\s+fixes)|` +
+  `(?:of\\s+)?(?:post[- ]launch\\s+)?(?:support(?:\\s+and\\s+maintenance)?|maintenance|bug\\s+fixes)|` +
   `(?:support|maintenance|bug\\s+fixes)\\s+(?:for|during)\\s+` +
   `${NUMBER_WORDS}\\s*(?:days?|weeks?|months?|years?)|` +
   `(?:monthly|weekly|quarterly|annual|yearly)\\s+(?:website\\s+)?maintenance|` +
@@ -106,12 +106,17 @@ const SUPPORT_REGEX = new RegExp(
 
 const DEFINITION_REGEXES = Object.freeze([
   /\b(?:definition\s+of\s+done|acceptance\s+criteria|sign(?:-|\s+)off\s+criteria)\s*(?::|is|are)?\s*[^.!?;\n]{3,180}/gi,
-  /\b(?:done|complete|completed|accepted|signed off)\s+(?:when|once|after)\s+[^.!?;\n]{3,180}/gi,
+  /\b(?:done|complete|completed|finished|accepted|signed off)\s+(?:when|once|after)\s+[^.!?;\n]{3,180}/gi,
+  /\bdone\s+means\s+[^.!?;\n]{3,180}/gi,
+  /\b(?:deployed|launched)\s+live\s+and\s+approved\s+by\s+(?:us|the\s+client)\b/gi,
 ]);
 
 const AUDIENCE_REGEXES = Object.freeze([
   /\b(?:target\s+audience|intended\s+audience|primary\s+audience|target\s+users?|intended\s+users?)\s*(?:(?:is|are)\s+|:\s*)[^.!?;\n]{2,100}/gi,
   /\b(?:designed\s+for|aimed\s+at|intended\s+for)\s+[^.!?;\n]{2,100}/gi,
+  // "website for young professionals": only a fixed list of people nouns,
+  // with at most two describing words and no possessive ("for my business").
+  /(?<=\b(?:website|web\s+site|site|app|application|store|shop|platform)\s+for\s+)(?!(?:my|our|your|their|his|her|its)\b)(?:[a-z-]+\s+){0,2}(?:professionals|students|parents|families|kids|children|teenagers|seniors|customers|shoppers|travell?ers|patients|freelancers|small\s+businesses|startups)\b/gi,
 ]);
 
 const COLOR_WORD =
@@ -133,8 +138,11 @@ const REGEX_DEFINITIONS = Object.freeze([
   { fieldId: "supportAndMaintenance", regex: SUPPORT_REGEX },
   { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[0] },
   { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[1] },
+  { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[2] },
+  { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[3] },
   { fieldId: "targetAudience", regex: AUDIENCE_REGEXES[0] },
   { fieldId: "targetAudience", regex: AUDIENCE_REGEXES[1], audiencePhrase: true },
+  { fieldId: "targetAudience", regex: AUDIENCE_REGEXES[2] },
   { fieldId: "designDirection", regex: COLOR_PALETTE_REGEX },
 ]);
 

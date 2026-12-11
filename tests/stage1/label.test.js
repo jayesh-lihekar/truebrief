@@ -8,7 +8,7 @@ import {
   getAllFieldIds,
 } from "../../src/engine/data/fields.js";
 
-function makeVerified(fieldId, kind, value, id) {
+function makeVerified(fieldId, kind, value, id, sourceId = "source-original") {
   const quote = `Evidence for ${id}`;
 
   const candidate = {
@@ -16,7 +16,7 @@ function makeVerified(fieldId, kind, value, id) {
     fieldId,
     proposedValue: value,
     kind,
-    sourceId: "source-original",
+    sourceId,
     quote,
     start: 0,
     end: quote.length,
@@ -27,7 +27,7 @@ function makeVerified(fieldId, kind, value, id) {
   const evidence = {
     evidenceId: `ev-${id}`,
     candidateId: id,
-    sourceId: "source-original",
+    sourceId,
     quote,
     start: 0,
     end: quote.length,
@@ -60,7 +60,7 @@ describe("labelVerifiedCandidates", () => {
     expect(item.evidence).toHaveLength(1);
   });
 
-  it("classifies two distinct concrete values as conflicting", () => {
+  it("classifies two distinct values from one source as unclear", () => {
     const result = labelVerifiedCandidates([
       makeVerified("budget", "concrete", "INR 50000", "test-2"),
       makeVerified("budget", "concrete", "INR 75000", "test-3"),
@@ -68,8 +68,37 @@ describe("labelVerifiedCandidates", () => {
 
     const item = result.find((entry) => entry.fieldId === "budget");
 
+    expect(item.label).toBe("unclear");
+    expect(item.value).toBeNull();
+    expect(item.evidence).toHaveLength(2);
+    expect(item.notes).toEqual([
+      "Several different values were stated. Clarification is required.",
+    ]);
+  });
+
+  it("classifies two distinct values from different sources as conflicting", () => {
+    const result = labelVerifiedCandidates([
+      makeVerified("budget", "concrete", "INR 50000", "test-2"),
+      makeVerified("budget", "concrete", "INR 75000", "test-3", "source-reply-1"),
+    ]);
+
+    const item = result.find((entry) => entry.fieldId === "budget");
+
     expect(item.label).toBe("conflicting");
     expect(item.value).toBeNull();
+    expect(item.evidence).toHaveLength(2);
+  });
+
+  it("lists every distinct value of a multi-value field as confirmed", () => {
+    const result = labelVerifiedCandidates([
+      makeVerified("pagesAndScope", "concrete", "Home page", "test-5"),
+      makeVerified("pagesAndScope", "concrete", "About page", "test-6", "source-reply-1"),
+    ]);
+
+    const item = result.find((entry) => entry.fieldId === "pagesAndScope");
+
+    expect(item.label).toBe("confirmed");
+    expect(item.value).toBe("Home page, About page");
     expect(item.evidence).toHaveLength(2);
   });
 
