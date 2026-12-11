@@ -176,3 +176,109 @@ describe("confirmReplyMatch", () => {
     }
   });
 });
+describe("confirmReplyMatch only changes the confirmed field", () => {
+  const LIVE_REQUEST =
+    "Hi, I need a modern website for my business. It should have a home page, about page, and a contact form. I'll share the logo and content. Please do it quickly and within a reasonable budget.";
+
+  function submitLinked(state, text, fieldId) {
+    const question = state.currentAnalysis.questions.find(
+      (item) => item.fieldId === fieldId
+    );
+    const result = processReply({
+      briefState: state,
+      newReply: { text, questionId: question?.questionId },
+    });
+    return {
+      state: {
+        ...state,
+        version: result.analysis.version,
+        replies: [...state.replies, result.reply],
+        currentAnalysis: result.analysis,
+        changeHistory: [...state.changeHistory, result.changeList],
+      },
+      reply: result.reply,
+    };
+  }
+
+  function applyDecision(state, result) {
+    return {
+      ...state,
+      version: result.analysis.version,
+      replies: state.replies.map((entry) =>
+        entry.replyId === result.reply.replyId ? result.reply : entry
+      ),
+      currentAnalysis: result.analysis,
+      changeHistory: [...state.changeHistory, result.changeList],
+    };
+  }
+
+  function itemsExcept(analysis, fieldId) {
+    return analysis.items.filter((item) => item.fieldId !== fieldId);
+  }
+
+  it("live example: pasted questions accepted for budget change only budget", () => {
+    const initial = createBriefState(LIVE_REQUEST);
+    const pastedQuestions = initial.currentAnalysis.questions
+      .map((question) => question.text)
+      .join("\n");
+
+    const { state, reply } = submitLinked(initial, pastedQuestions, "budget");
+    const result = decide(state, reply, "budget", true);
+
+    expect(itemsExcept(result.analysis, "budget")).toEqual(
+      itemsExcept(state.currentAnalysis, "budget")
+    );
+    expect(
+      result.changeList.events.every((event) => event.fieldId === "budget")
+    ).toBe(true);
+  });
+
+  it("a reply accepted for deadline does not change budget", () => {
+    const initial = createBriefState();
+    const { state, reply } = submitLinked(
+      initial,
+      "The deadline is 30 June 2026 and the budget is INR 50000.",
+      "deadline"
+    );
+
+    const result = decide(state, reply, "deadline", true);
+
+    const budgetBefore = state.currentAnalysis.items.find(
+      (item) => item.fieldId === "budget"
+    );
+    const budgetAfter = result.analysis.items.find(
+      (item) => item.fieldId === "budget"
+    );
+
+    expect(budgetAfter).toEqual(budgetBefore);
+    expect(itemsExcept(result.analysis, "deadline")).toEqual(
+      itemsExcept(state.currentAnalysis, "deadline")
+    );
+    expect(
+      result.changeList.events.every((event) => event.fieldId === "deadline")
+    ).toBe(true);
+  });
+
+  it("an earlier accepted reply keeps its effect when a later reply is accepted", () => {
+    const initial = createBriefState();
+    const first = submitLinked(initial, "The project budget is INR 50000.", "budget");
+    const afterFirst = applyDecision(
+      first.state,
+      decide(first.state, first.reply, "budget", true)
+    );
+
+    const second = submitLinked(
+      afterFirst,
+      "The deadline is 30 June 2026.",
+      "deadline"
+    );
+    const result = decide(second.state, second.reply, "deadline", true);
+
+    const budget = result.analysis.items.find((item) => item.fieldId === "budget");
+    expect(budget.label).toBe("confirmed");
+    expect(budget.value).toBe("INR 50000");
+    expect(itemsExcept(result.analysis, "deadline")).toEqual(
+      itemsExcept(second.state.currentAnalysis, "deadline")
+    );
+  });
+});

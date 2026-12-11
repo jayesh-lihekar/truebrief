@@ -5,8 +5,13 @@ import { runAllDetectorsForSources } from "./detectors/index.js";
 import { verifyCandidates } from "./verify.js";
 import { analyzeSources } from "./analyze.js";
 import { classifyChange } from "./changeTypes.js";
+import { labelVerifiedCandidates } from "./label.js";
+import { generateProjectBrief } from "./generate/brief.js";
+import { generateChecklist } from "./generate/checklist.js";
+import { generateQuestions } from "./generate/questions.js";
 
 import {
+  AnalysisResultSchema,
   ReplyInputSchema,
   ReplyRecordSchema,
   ReplyResponseSchema,
@@ -58,7 +63,7 @@ function inferReplyField(replyText, sourceId, sequence) {
   return fields.length === 1 ? fields[0] : null;
 }
 
-function buildChangeList(previousAnalysis, nextAnalysis) {
+function buildChangeList(previousAnalysis, nextAnalysis, onlyFieldId = null) {
   const previousByField = new Map(
     previousAnalysis.items.map((item) => [item.fieldId, item])
   );
@@ -69,6 +74,7 @@ function buildChangeList(previousAnalysis, nextAnalysis) {
     const before = previousByField.get(after.fieldId);
 
     if (!before) continue;
+    if (onlyFieldId && after.fieldId !== onlyFieldId) continue;
 
     const changeType = classifyChange(before, after);
 
@@ -335,16 +341,64 @@ export function confirmReplyMatch(input) {
     );
 
     const normalizedSources = normaliseSources(sources);
+    const fieldId = confirmation.matchedFieldId;
 
-    analysis = analyzeSources(normalizedSources, {
+    const fullAnalysis = analyzeSources(normalizedSources, {
       analysisId: createId("analysis"),
       briefId: briefState.briefId,
       version: nextVersion,
     });
 
+    // Recompute only the confirmed field, from the original request and the
+    // accepted replies that were confirmed for that same field.
+    const fieldReplySourceIds = new Set(
+      nextReplies
+        .filter(
+          (entry) =>
+            entry.status === "accepted" && entry.matchedFieldId === fieldId
+        )
+        .map((entry) => entry.sourceId)
+    );
+    const fieldSources = normalizedSources.filter(
+      (source) =>
+        source.sourceType === "original" ||
+        fieldReplySourceIds.has(source.sourceId)
+    );
+    const fieldCandidates = runAllDetectorsForSources(fieldSources).filter(
+      (candidate) => candidate.fieldId === fieldId
+    );
+    const fieldVerification = verifyCandidates(fieldCandidates, fieldSources);
+    const fieldItem = labelVerifiedCandidates(
+      fieldVerification.verified
+    ).find((item) => item.fieldId === fieldId);
+
+    // Every other field stays exactly as it was before this decision.
+    const items = briefState.currentAnalysis.items.map((item) =>
+      item.fieldId === fieldId ? fieldItem : item
+    );
+
+    const counts = {
+      confirmed: 0,
+      unclear: 0,
+      missing: 0,
+      conflicting: 0,
+      total: items.length,
+    };
+    for (const item of items) counts[item.label] += 1;
+
+    analysis = AnalysisResultSchema.parse({
+      ...fullAnalysis,
+      items,
+      counts,
+      projectBrief: generateProjectBrief(items),
+      checklist: generateChecklist(items),
+      questions: generateQuestions(items),
+    });
+
     changeList = buildChangeList(
       briefState.currentAnalysis,
-      analysis
+      analysis,
+      fieldId
     );
   } else {
     // Rejection changes the reply record, not the accepted requirements.
