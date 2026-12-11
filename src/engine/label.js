@@ -81,16 +81,44 @@ function classifyField(entries, fieldId) {
   let evidence = [];
   let notes = [];
 
-  if (distinctValues.size >= 2) {
-    label = "conflicting";
+  if (distinctValues.size >= 2 && definition.multiValue === true) {
+    // Several values can all be true at once (for example several pages).
+    label = "confirmed";
 
+    const groups = [...distinctValues.values()];
+
+    value = groups
+      .map((group) => group[0].candidate.proposedValue)
+      .join(", ")
+      .slice(0, 1000);
+    evidence = groups.flat().map((entry) => entry.evidence);
+  } else if (distinctValues.size >= 2) {
     evidence = [...distinctValues.values()]
       .flat()
       .map((entry) => entry.evidence);
 
-    notes = [
-      "Multiple different verified values were detected. Clarification is required.",
-    ];
+    // Only different values from different sources are a real conflict.
+    // Different values inside one message need clarification instead.
+    const differentSourcesDisagree = concreteEntries.some((first) =>
+      concreteEntries.some(
+        (second) =>
+          first.candidate.sourceId !== second.candidate.sourceId &&
+          normalizeValue(first.candidate.proposedValue) !==
+            normalizeValue(second.candidate.proposedValue)
+      )
+    );
+
+    if (differentSourcesDisagree) {
+      label = "conflicting";
+      notes = [
+        "Multiple different verified values were detected. Clarification is required.",
+      ];
+    } else {
+      label = "unclear";
+      notes = [
+        "Several different values were stated. Clarification is required.",
+      ];
+    }
   } else if (distinctValues.size === 1) {
     label = "confirmed";
 
