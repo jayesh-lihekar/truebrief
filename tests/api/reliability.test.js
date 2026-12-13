@@ -17,13 +17,13 @@ async function analyzeText(requestText) {
 
 describe("bad input never crashes /api/analyze", () => {
   it.each([
-    ["empty", ""],
-    ["whitespace only", "   \n\t  "],
-    ["over 3000 characters", "a".repeat(3001)],
-  ])("%s gives a clear 400", async (_name, text) => {
+    ["empty", "", "Please paste a client request before analyzing."],
+    ["whitespace only", "   \n\t  ", "Please paste a client request before analyzing."],
+    ["over 3000 characters", "a".repeat(3001), "The request is too long. Please keep it under 3,000 characters."],
+  ])("%s gives a clear 400 with a plain message", async (_name, text, message) => {
     const { status, data } = await analyzeText(text);
     expect(status).toBe(400);
-    expect(data.error).toBe("Invalid request");
+    expect(data).toEqual({ error: message });
   });
 
   it.each([

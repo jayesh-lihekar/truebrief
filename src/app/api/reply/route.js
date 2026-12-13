@@ -7,7 +7,7 @@ export async function POST(request) {
     body = await request.json();
   } catch {
     return Response.json(
-      { error: "Invalid JSON body" },
+      { error: "The reply could not be read. Please try again." },
       { status: 400 }
     );
   }
@@ -27,7 +27,7 @@ export async function POST(request) {
     console.error("Reply processing error:", error);
 
     return Response.json(
-      { error: "Internal reply processing failure" },
+      { error: "The reply could not be processed. Please try again." },
       { status: 500 }
     );
   }

@@ -4,6 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { analyzeRequest } from "../lib/api/client.js";
 import { MAX_INPUT_CHARS } from "../shared/constants.js";
 import { validateBriefState } from "../shared/saved-brief.js";
+import { EMPTY_REQUEST_MESSAGE } from "../shared/input-errors.js";
 
 const STORAGE_KEY = "truebrief.activeBrief.v1";
 const EMPTY_DRAFT = Object.freeze({ briefState: null, requestText: "" });
@@ -145,7 +146,7 @@ export function useAnalysis() {
     if (isLoading) return null;
     const originalText = typeof overrideText === "string" ? overrideText : requestText;
     if (!originalText.trim()) {
-      setError("Enter the client's request before analyzing.");
+      setError(EMPTY_REQUEST_MESSAGE);
       return null;
     }
     setIsLoading(true);

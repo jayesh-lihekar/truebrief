@@ -1,5 +1,6 @@
 import { AnalyzeInputSchema } from "../../../shared/schemas.js";
 import { analyzeRequestWithAI } from "../../../engine/analyze-ai.js";
+import { analyzeInputMessage } from "../../../shared/input-errors.js";
 
 export async function POST(request) {
   let body;
@@ -8,7 +9,7 @@ export async function POST(request) {
     body = await request.json();
   } catch {
     return Response.json(
-      { error: "Invalid JSON body" },
+      { error: "The request could not be read. Please try again." },
       { status: 400 }
     );
   }
@@ -16,17 +17,7 @@ export async function POST(request) {
   const parseResult = AnalyzeInputSchema.safeParse(body);
 
   if (!parseResult.success) {
-    return Response.json(
-      {
-        error: "Invalid request",
-        details: parseResult.error.issues.map((issue) => ({
-          code: issue.code,
-          path: issue.path,
-          message: issue.message,
-        })),
-      },
-      { status: 400 }
-    );
+    return Response.json({ error: analyzeInputMessage(body) }, { status: 400 });
   }
 
   const { requestText, useAI } = parseResult.data;
@@ -39,7 +30,7 @@ export async function POST(request) {
     console.error("Analysis error:", error);
 
     return Response.json(
-      { error: "Internal analysis failure" },
+      { error: "Analysis failed. Please try again." },
       { status: 500 }
     );
   }

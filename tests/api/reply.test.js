@@ -92,7 +92,7 @@ describe("POST /api/reply", () => {
     expect(response.status).toBe(400);
 
     const data = await response.json();
-    expect(data.error).toBe("Invalid JSON body");
+    expect(data.error).toBe("The reply could not be read. Please try again.");
   });
 
   it("returns 400 for invalid request body", async () => {
@@ -122,5 +122,17 @@ describe("POST /api/reply", () => {
     );
 
     expect(response.status).toBe(400);
+  });
+});
+describe("plain reply error messages", () => {
+  it("an empty reply gives a plain message without internal details", async () => {
+    const { processReply } = await import("../../src/engine/reply.js");
+    const { analyzeRequest } = await import("../../src/engine/analyze.js");
+    const { buildBriefStateFromAnalysis } = await import("../../src/hooks/useAnalysis.js");
+    const analysis = analyzeRequest("Website for my bakery. Budget INR 30000.");
+    const briefState = buildBriefStateFromAnalysis(analysis);
+    expect(() => processReply({ briefState, newReply: { text: "   " } })).toThrow(
+      "Please paste the client's reply before submitting."
+    );
   });
 });

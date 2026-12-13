@@ -60,7 +60,7 @@ describe("POST /api/analyze API", () => {
     expect(response.status).toBe(400);
 
     const data = await response.json();
-    expect(data.error).toBe("Invalid JSON body");
+    expect(data.error).toBe("The request could not be read. Please try again.");
   });
 
   it("returns 400 for missing requestText", async () => {
@@ -69,7 +69,7 @@ describe("POST /api/analyze API", () => {
     expect(response.status).toBe(400);
 
     const data = await response.json();
-    expect(data.error).toBe("Invalid request");
+    expect(data).toEqual({ error: "Please paste a client request before analyzing." });
   });
 
   it("returns 400 for empty requestText", async () => {

@@ -10,7 +10,7 @@ export async function POST(request) {
     body = await request.json();
   } catch {
     return Response.json(
-      { error: "Invalid JSON body" },
+      { error: "The reply could not be read. Please try again." },
       { status: 400 }
     );
   }
@@ -29,7 +29,7 @@ export async function POST(request) {
     console.error("Reply confirmation error:", error);
 
     return Response.json(
-      { error: "Internal reply confirmation failure" },
+      { error: "The reply decision could not be saved. Please try again." },
       { status: 500 }
     );
   }

@@ -5,6 +5,7 @@ import { runAllDetectorsForSources } from "./detectors/index.js";
 import { verifyCandidates } from "./verify.js";
 import { analyzeSources, domainDetectors } from "./analyze.js";
 import { classifyChange } from "./changeTypes.js";
+import { textInputMessage } from "../shared/input-errors.js";
 import { FIELD_DEFINITIONS } from "./data/fields.js";
 import { labelVerifiedCandidates } from "./label.js";
 import { generateProjectBrief } from "./generate/brief.js";
@@ -119,7 +120,8 @@ export function processReply(input) {
 
   if (!inputResult.success) {
     throw new ReplyProcessingError(
-      `Invalid reply input: ${inputResult.error.message}`,
+      textInputMessage(input?.newReply?.text, "Please paste the client's reply before submitting.") ??
+        "The reply could not be processed. Please refresh and try again.",
       400
     );
   }
@@ -246,7 +248,7 @@ export function confirmReplyMatch(input) {
 
   if (!briefStateResult.success) {
     throw new ReplyProcessingError(
-      `Invalid brief state: ${briefStateResult.error.message}`,
+      "This brief could not be read. Please refresh and try again.",
       400
     );
   }
@@ -255,7 +257,9 @@ export function confirmReplyMatch(input) {
 
   if (!confirmationResult.success) {
     throw new ReplyProcessingError(
-      `Invalid reply confirmation: ${confirmationResult.error.message}`,
+      confirmationResult.error.issues.some((issue) => issue.path[0] === "matchedFieldId")
+        ? "Choose the requirement this reply answers before accepting it."
+        : "The reply decision could not be processed. Please refresh and try again.",
       400
     );
   }
