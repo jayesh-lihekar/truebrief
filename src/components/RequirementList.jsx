@@ -181,11 +181,21 @@ export default function RequirementList({
                       {getTitle(item.fieldId)}
                     </h3>
                   </div>
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold transition-colors duration-200 ${meta.badgeClass}`}
-                  >
-                    {meta.label}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {item.source === "ai_verified" || item.source === "mixed" ? (
+                      <span
+                        title="Suggested by AI and checked against the exact words in the text. Confirm with the client."
+                        className="rounded-full border border-[var(--tb-forest-soft-border)] bg-[var(--tb-forest-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--tb-forest)]"
+                      >
+                        {item.source === "mixed" ? "Rules + AI" : "AI-verified"}
+                      </span>
+                    ) : null}
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold transition-colors duration-200 ${meta.badgeClass}`}
+                    >
+                      {meta.label}
+                    </span>
+                  </div>
                 </div>
 
                 <p className="mt-1.5 text-[11.5px] text-[var(--tb-ink-muted)]">

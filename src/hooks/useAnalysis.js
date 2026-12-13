@@ -3,6 +3,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { analyzeRequest } from "../lib/api/client.js";
 import { MAX_INPUT_CHARS } from "../shared/constants.js";
+import { validateBriefState } from "../shared/saved-brief.js";
 
 const STORAGE_KEY = "truebrief.activeBrief.v1";
 const EMPTY_DRAFT = Object.freeze({ briefState: null, requestText: "" });
@@ -22,7 +23,7 @@ function getDraftSnapshot() {
       } else {
         const saved = JSON.parse(raw);
         cachedDraft = {
-          briefState: saved?.briefState?.currentAnalysis ? saved.briefState : null,
+          briefState: validateBriefState(saved?.briefState),
           requestText: typeof saved?.requestText === "string"
             ? saved.requestText.slice(0, MAX_INPUT_CHARS)
             : "",
@@ -141,6 +142,7 @@ export function useAnalysis() {
   }, []);
 
   const analyze = useCallback(async (overrideText, options = {}) => {
+    if (isLoading) return null;
     const originalText = typeof overrideText === "string" ? overrideText : requestText;
     if (!originalText.trim()) {
       setError("Enter the client's request before analyzing.");
@@ -162,7 +164,7 @@ export function useAnalysis() {
     } finally {
       setIsLoading(false);
     }
-  }, [requestText, setBriefState]);
+  }, [isLoading, requestText, setBriefState]);
 
   const updateBriefOverview = useCallback((nextProjectBrief) => {
     setBriefState((previous) => {
@@ -199,7 +201,11 @@ export function useAnalysis() {
     if (!nextState?.currentAnalysis && record.analysis) {
       nextState = buildBriefStateFromAnalysis(record.analysis, record.requestText || "");
     }
-    if (!nextState?.currentAnalysis) return;
+    nextState = validateBriefState(nextState);
+    if (!nextState) {
+      setError("This saved brief is damaged or from an older version and cannot be opened.");
+      return;
+    }
     writeDraft({
       briefState: nextState,
       requestText: record.requestText || nextState.originalRequest?.text || "",

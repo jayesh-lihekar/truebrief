@@ -19,3 +19,10 @@ export function parseSavedBriefState(raw) {
   const result = BriefStateSchema.safeParse(value);
   return result.success ? result.data : null;
 }
+
+// Same check for a value that is already parsed (an object, not a string).
+export function validateBriefState(value) {
+  if (!value || typeof value !== "object") return null;
+  const result = BriefStateSchema.safeParse(value);
+  return result.success ? result.data : null;
+}

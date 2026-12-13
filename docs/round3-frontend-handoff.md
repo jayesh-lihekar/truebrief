@@ -1,5 +1,10 @@
 # Round 3 – frontend changes for Mahir
 
+**Status: all items below are now built and tested** (AI switch and tags,
+upload with drag-and-drop, Export menu, safe saved data, 15 s request
+timeout, unused `fallbackAnalyzer.js` removed, full-journey e2e test in
+`e2e/journey.spec.js`). The list is kept as a record of what was required.
+
 The backend for Round 3 is complete and tested. These interface changes are
 still needed. Each one uses an existing, tested backend function or route.
 Client text must always be rendered as plain text (no `dangerouslySetInnerHTML`).

@@ -15,6 +15,7 @@ import Sidebar from "../components/Sidebar.jsx";
 import TopBar from "../components/TopBar.jsx";
 import { useAnalysis } from "../hooks/useAnalysis.js";
 import { useSavedBriefs } from "../hooks/useSavedBriefs.js";
+import { getHealth } from "../lib/api/client.js";
 
 function applyThemeToDocument(nextTheme) {
   const root = document.documentElement;
@@ -60,6 +61,8 @@ export default function HomePage() {
   // Both SSR and initial client render start with identical deterministic values.
   const [theme, setTheme] = useState("light");
   const [introActive, setIntroActive] = useState(false);
+  const [aiAvailable, setAiAvailable] = useState(false);
+  const [useAI, setUseAI] = useState(true);
 
   const {
     requestText,
@@ -125,6 +128,16 @@ export default function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    getHealth().then((health) => {
+      if (!cancelled) setAiAvailable(Boolean(health?.aiConfigured));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleIntroActiveChange = useCallback((active) => {
     setIntroActive(active);
   }, []);
@@ -158,7 +171,7 @@ export default function HomePage() {
     }
     setSelectedStatus(null);
     setActiveEvidenceId(null);
-    const result = await analyze(overrideText);
+    const result = await analyze(overrideText, { useAI: aiAvailable && useAI });
     if (result) {
       setActiveTab("brief");
     }
@@ -309,6 +322,9 @@ export default function HomePage() {
                 isComplete={Boolean(analysis)}
                 isAnalyzing={isAnalyzing}
                 error={error}
+                aiAvailable={aiAvailable}
+                useAI={useAI}
+                onToggleAI={setUseAI}
               />
 
               <AnalysisOverview

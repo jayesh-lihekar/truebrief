@@ -37,6 +37,56 @@ export const VAGUE_TERMS = Object.freeze([
     kind: "vague",
   },
   {
+    term: "end of next month",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "end of this month",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "end of the month",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "next month",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "this month",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "next week",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "this week",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "end of the week",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "end of the year",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
+    term: "next year",
+    fields: ["deadline"],
+    kind: "vague",
+  },
+  {
     term: "modern",
     fields: ["designDirection"],
     kind: "vague",

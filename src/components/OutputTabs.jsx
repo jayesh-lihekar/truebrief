@@ -13,6 +13,7 @@ import {
   PencilIcon,
   SolidStatusIcon,
 } from "./Icons.jsx";
+import ExportMenu from "./ExportMenu.jsx";
 import OriginalText from "./OriginalText.jsx";
 import RequirementList from "./RequirementList.jsx";
 
@@ -54,6 +55,16 @@ function getProcessingModeMeta(analysis) {
       "border-[var(--tb-border)] bg-[var(--tb-surface-muted)] text-[var(--tb-ink-secondary)]",
   };
 }
+
+const FALLBACK_REASON_TEXT = {
+  missing_key: "AI is not set up on the server",
+  timeout: "the AI service took too long",
+  network_error: "the AI service could not be reached",
+  quota_exceeded: "the AI usage limit was reached",
+  invalid_json: "the AI reply could not be read",
+  schema_mismatch: "the AI reply was in the wrong format",
+  ai_error: "the AI service returned an error",
+};
 
 function formatBriefForCopy(analysis) {
   if (!analysis) return "";
@@ -468,6 +479,19 @@ export default function OutputTabs({
                   A structured and editable brief based on the client&apos;s request
                   {briefState?.version ? ` · Version v${briefState.version}` : ""}.
                 </p>
+                {analysis.fallbackReason ? (
+                  <p
+                    role="status"
+                    className="mt-2 rounded-[8px] border border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] px-2.5 py-1.5 text-[12px] text-[var(--tb-unclear-ink)]"
+                  >
+                    AI assist was unavailable ({FALLBACK_REASON_TEXT[analysis.fallbackReason] ?? "unknown reason"}). A rules-only analysis was used.
+                  </p>
+                ) : null}
+                {analysis.aiUsed ? (
+                  <p className="mt-1 text-[12px] text-[var(--tb-ink-muted)]">
+                    AI suggestions: {analysis.aiAccepted ?? 0} verified against the text, {analysis.aiRejected ?? 0} rejected. AI never confirms a requirement by itself.
+                  </p>
+                ) : null}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -488,6 +512,8 @@ export default function OutputTabs({
                     </>
                   )}
                 </button>
+
+                <ExportMenu briefState={briefState} disabled={isEditingBrief} />
 
                 <button
                   type="button"

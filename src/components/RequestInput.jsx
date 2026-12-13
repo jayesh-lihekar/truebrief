@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+import { extractFile } from "../lib/api/client.js";
 import { MAX_INPUT_CHARS } from "../shared/constants.js";
 import { ArrowRightIcon, FileTextIcon, SparklesIcon } from "./Icons.jsx";
 
@@ -17,11 +19,54 @@ export default function RequestInput({
   isLoading = false,
   error = "",
   maxChars = MAX_INPUT_CHARS,
+  aiAvailable = false,
+  useAI = false,
+  onToggleAI,
 }) {
-  const busy = isAnalyzing || isLoading;
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef(null);
+  const busy = isAnalyzing || isLoading || isUploading;
   const charCount = value.length;
   const remaining = maxChars - charCount;
   const submitHandler = onAnalyze || onSubmit;
+
+  async function handleFile(file) {
+    if (!file || busy) return;
+    setUploadMessage(null);
+    setIsUploading(true);
+    try {
+      const result = await extractFile(file);
+      const text = String(result?.text ?? "");
+      onChange(text.slice(0, maxChars));
+      if (text.length > maxChars) {
+        setUploadMessage({
+          tone: "warn",
+          text: `${result.fileName || file.name} has ${text.length.toLocaleString("en-US")} characters. Only the first ${maxChars.toLocaleString("en-US")} were added. Please check the text and trim it if needed.`,
+        });
+      } else {
+        setUploadMessage({
+          tone: "ok",
+          text: `Text added from ${result.fileName || file.name}. Review it, then click Analyze Request.`,
+        });
+      }
+    } catch (uploadError) {
+      setUploadMessage({
+        tone: "error",
+        text: uploadError?.message || "The file could not be read. Please try another file.",
+      });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setIsDragging(false);
+    handleFile(event.dataTransfer?.files?.[0]);
+  }
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -45,7 +90,17 @@ export default function RequestInput({
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col overflow-hidden rounded-[12px] border border-[var(--tb-border)] bg-[var(--tb-surface-pure)] transition-[border-color,box-shadow] duration-200 focus-within:border-[var(--tb-forest)] focus-within:shadow-[0_0_0_3px_rgba(30,77,59,0.08)]">
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!busy) setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={`flex flex-1 flex-col overflow-hidden rounded-[12px] border bg-[var(--tb-surface-pure)] transition-[border-color,box-shadow] duration-200 focus-within:border-[var(--tb-forest)] focus-within:shadow-[0_0_0_3px_rgba(30,77,59,0.08)] ${
+            isDragging ? "border-[var(--tb-forest)] border-dashed" : "border-[var(--tb-border)]"
+          }`}
+        >
           <div className="flex items-center justify-between border-b border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-3.5 py-2.5">
             <label
               htmlFor="client-request-textarea"
@@ -65,6 +120,23 @@ export default function RequestInput({
                   {savedNotice ? "✓ Saved" : "Save Brief"}
                 </button>
               ) : null}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => handleFile(event.target.files?.[0])}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={busy}
+                className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {isUploading ? "Reading file..." : "Upload file"}
+              </button>
               <button
                 type="button"
                 onClick={onClear}
@@ -92,7 +164,7 @@ export default function RequestInput({
             onChange={(event) => onChange(event.target.value.slice(0, maxChars))}
             maxLength={maxChars}
             rows={8}
-            placeholder="Paste the client's email, message, or brief notes here..."
+            placeholder="Paste the client's email, message, or brief notes here, or drop a .txt, .pdf or .docx file..."
             className="min-h-[280px] w-full flex-1 resize-y border-0 bg-[var(--tb-surface-pure)] px-3.5 pt-3 pb-1 text-[13.5px] leading-[1.55] text-[var(--tb-ink)] placeholder:text-[var(--tb-ink-muted)] focus:outline-none"
           />
 
@@ -119,7 +191,37 @@ export default function RequestInput({
           </p>
         ) : null}
 
+        {uploadMessage ? (
+          <p
+            role={uploadMessage.tone === "error" ? "alert" : "status"}
+            className={`tb-result-reveal mt-2.5 rounded-[8px] border px-3 py-2 text-[12.5px] ${
+              uploadMessage.tone === "error"
+                ? "border-[var(--tb-missing-border)] bg-[var(--tb-missing-bg)] text-[var(--tb-missing-ink)]"
+                : uploadMessage.tone === "warn"
+                  ? "border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] text-[var(--tb-unclear-ink)]"
+                  : "border-[var(--tb-confirmed-border)] bg-[var(--tb-confirmed-bg)] text-[var(--tb-confirmed-ink)]"
+            }`}
+          >
+            {uploadMessage.text}
+          </p>
+        ) : null}
+
         <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+        <label
+          className={`mr-auto inline-flex items-center gap-2 text-[13px] ${
+            aiAvailable ? "cursor-pointer text-[var(--tb-ink)]" : "cursor-not-allowed text-[var(--tb-ink-muted)]"
+          }`}
+          title={aiAvailable ? "Use AI to find details the rules may miss. AI suggestions are always marked Unclear." : "AI assist is not set up on the server."}
+        >
+          <input
+            type="checkbox"
+            checked={aiAvailable && useAI}
+            disabled={!aiAvailable || busy}
+            onChange={(event) => onToggleAI?.(event.target.checked)}
+            className="h-4 w-4 accent-[var(--tb-forest)]"
+          />
+          <span>{aiAvailable ? "AI assist" : "AI assist (not available)"}</span>
+        </label>
         <button
           type="submit"
           disabled={busy || value.trim().length === 0}

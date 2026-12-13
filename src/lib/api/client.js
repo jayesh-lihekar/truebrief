@@ -1,15 +1,25 @@
+export const REQUEST_TIMEOUT_MS = 15000;
+
 async function requestJson(url, options = {}) {
+  const { timeoutMs = REQUEST_TIMEOUT_MS, json = true, ...fetchOptions } = options;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   try {
     response = await fetch(url, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
+      ...fetchOptions,
+      signal: controller.signal,
+      headers: json
+        ? { "Content-Type": "application/json", ...(fetchOptions.headers || {}) }
+        : fetchOptions.headers,
     });
   } catch (error) {
-    throw new Error(error?.message || "Could not connect to the server.");
+    if (error?.name === "AbortError") {
+      throw new Error("The server took too long to respond. Please try again.");
+    }
+    throw new Error("Could not connect to the server. Check your connection and try again.");
+  } finally {
+    clearTimeout(timer);
   }
 
   let payload = {};
@@ -55,4 +65,18 @@ export function confirmReply(payload) {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function extractFile(file) {
+  const body = new FormData();
+  body.append("file", file);
+  return requestJson("/api/extract", { method: "POST", body, json: false });
+}
+
+export async function getHealth() {
+  try {
+    return await requestJson("/api/health", { method: "GET", timeoutMs: 8000 });
+  } catch {
+    return { ok: false, aiConfigured: false };
+  }
 }
