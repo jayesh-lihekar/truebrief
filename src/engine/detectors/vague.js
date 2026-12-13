@@ -39,6 +39,13 @@ function stableHash(value) {
 
   return (hash >>> 0).toString(36);
 }
+const COUNT = "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|couple of|few|\\d{1,2})";
+const UNIT = "(?:days?|weeks?|months?)";
+const RELATIVE_DEADLINE_REGEX = new RegExp(
+  `\\b(?:(?:in|within|next)\\s+(?:the\\s+)?(?:next\\s+)?${COUNT}\\s+${UNIT}|${COUNT}\\s+${UNIT}\\s+(?:from\\s+now|time))\\b`,
+  "gi"
+);
+
 export function detectVagueCandidates(source) {
   if (!source || typeof source !== "object" || Array.isArray(source)) {
     throw new TypeError("A valid source object is required.");
@@ -86,6 +93,23 @@ export function detectVagueCandidates(source) {
         });
       }
     }
+  }
+
+  // A time frame with no fixed date: "in two weeks", "within 10 days",
+  // "3 weeks from now". The start date is unknown, so it stays Unclear and
+  // the follow-up asks for the exact date. "3 months of support" is not
+  // matched: a timing word must come first or "from now"/"time" after.
+  RELATIVE_DEADLINE_REGEX.lastIndex = 0;
+  for (const match of matchingText.matchAll(RELATIVE_DEADLINE_REGEX)) {
+    const phrase = match[0].trim();
+    const start = match.index + match[0].indexOf(phrase);
+    found.push({
+      fieldId: "deadline",
+      term: source.text.slice(start, start + phrase.length).toLowerCase(),
+      kind: "vague",
+      start,
+      end: start + phrase.length,
+    });
   }
 
   // Prefer longer phrases when multiple terms overlap
