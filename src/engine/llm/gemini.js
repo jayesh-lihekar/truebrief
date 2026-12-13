@@ -3,7 +3,7 @@
 // Uses the official Google Gen AI SDK. The API key is read on the server
 // and never sent to the browser.
 
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 
@@ -24,6 +24,10 @@ export function createGeminiClient(apiKey) {
           responseMimeType: "application/json",
           responseJsonSchema: jsonSchema,
           temperature: 0,
+          // Extraction needs no long reasoning; thinking made every call
+          // slower than the time limit.
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          maxOutputTokens: 2048,
           abortSignal: signal,
         },
       });

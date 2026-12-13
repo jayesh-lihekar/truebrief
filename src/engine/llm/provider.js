@@ -12,7 +12,7 @@ import { FIELD_DEFINITIONS } from "../data/fields.js";
 import { createGeminiClient, DEFAULT_GEMINI_MODEL } from "./gemini.js";
 
 // Netlify synchronous functions must answer well inside their time limit.
-export const DEFAULT_AI_TIMEOUT_MS = 8000;
+export const DEFAULT_AI_TIMEOUT_MS = 9000;
 
 export class AiFallbackError extends Error {
   constructor(reason, message = reason) {

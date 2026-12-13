@@ -37,7 +37,7 @@ const PRIORITY_BADGES = {
 function getProcessingModeMeta(analysis) {
   if (analysis?.usedAI && analysis?.processingMode === "ai_assisted") {
     return {
-      label: "AI-Assisted",
+      label: "AI assist used",
       title: "Generated with server-side AI assistance and verified against quotes",
       badgeClass:
         "border-[var(--tb-forest-soft-border)] bg-[var(--tb-forest-soft)] text-[var(--tb-forest)]",
@@ -45,14 +45,14 @@ function getProcessingModeMeta(analysis) {
   }
   if (analysis?.processingMode === "rules_fallback") {
     return {
-      label: "Rules Fallback (No AI)",
+      label: `Rules-only (${FALLBACK_REASON_TEXT[analysis.fallbackReason] ?? "AI unavailable"})`,
       title: "AI was unavailable; deterministic rules-only fallback ran",
       badgeClass:
         "border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] text-[var(--tb-unclear-ink)]",
     };
   }
   return {
-    label: "Rules-Only Engine",
+    label: "Rules-only",
     title: "Analyzed deterministically with rule detectors without AI",
     badgeClass:
       "border-[var(--tb-border)] bg-[var(--tb-surface-muted)] text-[var(--tb-ink-secondary)]",

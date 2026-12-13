@@ -33,18 +33,22 @@ function fallback(rulesAnalysis, reason) {
  */
 export async function analyzeRequestWithAI(requestText, options = {}) {
   const { useAI = false, env, client, timeoutMs, ...analysisOptions } = options;
+  if (!useAI) return analyzeRequest(requestText, analysisOptions);
+
+  // The AI call starts first and the rules run while it is in flight.
+  const startedAt = Date.now();
+  const aiPromise = requestAiCandidates(requestText, { env, client, timeoutMs }).then(
+    (candidates) => ({ candidates }),
+    (error) => ({ reason: error instanceof AiFallbackError ? error.reason : "ai_error" })
+  );
   const rulesAnalysis = analyzeRequest(requestText, analysisOptions);
+  const ai = await aiPromise;
 
-  if (!useAI) return rulesAnalysis;
+  // Server log only: time and outcome, never the key or the request text.
+  console.info(`[ai] ${Date.now() - startedAt}ms ${ai.reason ?? "ok"}`);
 
-  let aiCandidates;
-
-  try {
-    aiCandidates = await requestAiCandidates(requestText, { env, client, timeoutMs });
-  } catch (error) {
-    const reason = error instanceof AiFallbackError ? error.reason : "ai_error";
-    return fallback(rulesAnalysis, reason);
-  }
+  if (ai.reason) return fallback(rulesAnalysis, ai.reason);
+  const aiCandidates = ai.candidates;
 
   try {
     const { analysis, aiAccepted, aiRejected } = mergeAiCandidates(

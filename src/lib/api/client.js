@@ -1,4 +1,4 @@
-export const REQUEST_TIMEOUT_MS = 15000;
+export const REQUEST_TIMEOUT_MS = 12000;
 
 async function requestJson(url, options = {}) {
   const { timeoutMs = REQUEST_TIMEOUT_MS, json = true, ...fetchOptions } = options;

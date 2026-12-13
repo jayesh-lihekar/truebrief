@@ -54,10 +54,10 @@ describe("any-industry analysis", () => {
   });
 });
 
-describe("AI confirms only verified, safe, specific values", () => {
+describe("AI suggestions stay Unclear unless rules confirm them", () => {
   const REQUEST = "We need a website for our bakery. Most visitors will be young families nearby.";
 
-  it("a verified specific AI value fills a missing field as Confirmed", async () => {
+  it("a verified AI value fills a missing field as Unclear, never Confirmed", async () => {
     const result = await analyzeRequestWithAI(REQUEST, {
       useAI: true,
       env: WITH_KEY,
@@ -65,7 +65,7 @@ describe("AI confirms only verified, safe, specific values", () => {
         { fieldId: "targetAudience", quote: "young families nearby", suggestedStatus: "confirmed", value: "Young local families" },
       ] }),
     });
-    expect(itemOf(result, "targetAudience")).toMatchObject({ label: "confirmed", value: "Young local families", source: "ai_verified" });
+    expect(itemOf(result, "targetAudience")).toMatchObject({ label: "unclear", value: null, source: "ai_verified" });
   });
 
   it("a made-up quote is rejected", async () => {
@@ -89,5 +89,32 @@ describe("AI confirms only verified, safe, specific values", () => {
       ] }),
     });
     expect(itemOf(result, "budget").label).not.toBe("confirmed");
+  });
+});
+
+describe("AI timing", () => {
+  const TEXT = "We need a website for our bakery. Budget INR 30000.";
+
+  it("a fast AI reply is used", async () => {
+    const result = await analyzeRequestWithAI(TEXT, {
+      useAI: true, env: WITH_KEY, timeoutMs: 9000,
+      client: mockClient({ candidates: [] }),
+    });
+    expect(result.aiUsed).toBe(true);
+    expect(result.processingMode).toBe("ai_assisted");
+  });
+
+  it("a slow AI reply falls back with reason timeout, inside the limit", async () => {
+    const slow = { generate: () => new Promise((resolve) => setTimeout(() => resolve("{}"), 5000)) };
+    const start = Date.now();
+    const result = await analyzeRequestWithAI(TEXT, { useAI: true, env: WITH_KEY, timeoutMs: 300, client: slow });
+    expect(Date.now() - start).toBeLessThan(1500);
+    expect(result).toMatchObject({ aiUsed: false, processingMode: "rules_fallback", fallbackReason: "timeout" });
+    expect(itemOf(result, "budget").label).toBe("confirmed");
+  });
+
+  it("the default timeout fits inside a 10 second function limit", async () => {
+    const { DEFAULT_AI_TIMEOUT_MS } = await import("../../src/engine/llm/provider.js");
+    expect(DEFAULT_AI_TIMEOUT_MS).toBeLessThanOrEqual(9000);
   });
 });

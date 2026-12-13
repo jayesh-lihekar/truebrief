@@ -1,11 +1,9 @@
 // Merge verified AI suggestions into a rules-based analysis.
 //
-// Rules stay the base. The AI adds:
-// - A Missing field becomes Confirmed ("ai_verified") only when the AI says
-//   the value is specific, its exact quote is found in the request, and all
-//   its quotes agree on one value (or the field takes many values).
-// - Any other verified AI quote on a Missing or Unclear field makes it
-//   Unclear, so the user confirms it with the client.
+// Rules stay the base. The AI can only suggest:
+// - A verified AI quote may turn a Missing or Unclear field into Unclear
+//   with the "ai_verified" source. It is never Confirmed on its own: the
+//   user still has to confirm it with the client.
 // - It never overwrites a rules-Confirmed value. If it disagrees with a
 //   rules-Confirmed single value, the field becomes Conflicting with both
 //   quotes, so the user decides.
@@ -17,12 +15,6 @@ import { generateProjectBrief } from "./generate/brief.js";
 import { generateChecklist } from "./generate/checklist.js";
 import { generateQuestions } from "./generate/questions.js";
 import { AnalysisResultSchema } from "../shared/schemas.js";
-
-// Dates and money need exact parsing, so only the rules may confirm them.
-const RULES_ONLY_FIELDS = new Set(["deadline", "budget"]);
-// Text that talks to the tool is never a requirement.
-const INSTRUCTION_LIKE =
-  /\b(?:ignore|instructions?|prompt|system|assistant|mark (?:every|all|each)|as confirmed|confirm (?:every|all))\b/i;
 
 const MISSING_NOTE = "No verified information was found for this requirement.";
 const AI_NOTE = "AI suggestion - confirm with client.";
@@ -94,30 +86,7 @@ function mergeField(item, verifiedEntries, notesByCandidate) {
 
   if (aiEvidence.length === 0) return item;
 
-  const concrete = verifiedEntries.every(({ candidate }) => candidate.kind === "concrete");
-  const values = [...new Set(verifiedEntries.map(({ candidate }) => candidate.proposedValue))];
-  const multi = getFieldDefinition(item.fieldId)?.multiValue;
-  const safe = verifiedEntries.every(
-    ({ candidate }) => !INSTRUCTION_LIKE.test(candidate.quote) && !INSTRUCTION_LIKE.test(candidate.proposedValue)
-  );
-  if (
-    item.label === "missing" &&
-    !RULES_ONLY_FIELDS.has(item.fieldId) &&
-    concrete &&
-    safe &&
-    (values.length === 1 || multi)
-  ) {
-    return {
-      ...item,
-      label: "confirmed",
-      value: values.join(", "),
-      evidence: aiEvidence,
-      notes: [],
-      source: "ai_verified",
-    };
-  }
-
-  // Otherwise the AI quote is shown as a suggestion to confirm.
+  // The AI quote is shown as a suggestion to confirm with the client.
 
   const aiNotes = verifiedEntries
     .map(({ candidate }) => notesByCandidate.get(candidate.candidateId))
