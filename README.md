@@ -64,8 +64,6 @@ The key is read only on the server. Do not give it a `NEXT_PUBLIC_` prefix.
 |---|---|---|
 | `GEMINI_API_KEY` | No | Enables AI assist. Empty means rules-only. Server only. |
 | `GEMINI_MODEL` | No | Gemini model name. Defaults to `gemini-3.8-flash`. |
-| `LLM_PROVIDER` | No | Kept for compatibility; not read by the code. |
-| `MAX_INPUT_CHARS` | No | Documentation only; the 3,000-character limit is fixed in `src/shared/constants.js`. |
 
 ## Deploying to Netlify
 
@@ -90,9 +88,9 @@ The AI call has an 8-second timeout, well inside Netlify's synchronous function 
 - **Statements that are not requirements are ignored**: questions, negations ("No login is needed") and technology the client wants to leave.
 - **Brief, deliverables checklist and up to 10 ranked questions.**
 - **Client reply workflow**: replies stay pending until accepted or rejected; accepting a reply for one field changes only that field.
-- **AI assist (optional)**: Gemini may suggest items, but every suggestion must pass the exact-quote verifier and can never make a field Confirmed by itself. Any AI failure falls back to rules-only.
-- **Document upload API**: TXT, PDF and DOCX up to 2 MB are converted to text for review before analysis.
-- **Export**: Markdown, Word and PDF built from one export model containing only verified values; unresolved fields say "To be confirmed".
+- **AI assist (optional)**: an **AI assist** switch appears when the server has a key. Gemini may suggest items, but every suggestion must pass the exact-quote verifier and can never make a field Confirmed by itself. Any AI failure falls back to rules-only.
+- **Document upload**: the **Upload file** button (or drag-and-drop onto the request box) turns TXT, PDF and DOCX up to 2 MB into text for review before analysis.
+- **Export**: the **Export** button on the Project Brief tab downloads Markdown, Word or PDF, built from one export model containing only verified values; unresolved fields say "To be confirmed".
 - **Saved briefs** in the browser (localStorage), light and dark theme.
 
 ## Supported upload files
