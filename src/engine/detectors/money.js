@@ -489,6 +489,10 @@ function collectMoneyMatches(text) {
  * Final classification and conflict decisions belong
  * to the verifier and classification engine.
  */
+const APPROXIMATE_BEFORE_REGEX =
+  /\b(?:around|approx(?:\.|imately)?|about|roughly|nearly|almost|circa|more or less|somewhere around|ballpark(?: of)?|estimated(?: at)?)\s*(?:of\s+)?$|~\s*$/i;
+const APPROXIMATE_AFTER_REGEX = /^(?:\s*(?:or so|-ish|ish|approx(?:\.|imately)?|more or less)\b)/i;
+
 export function detectMoneyCandidates(source) {
   if (!source || typeof source !== "object" || Array.isArray(source)) {
     throw new TypeError("A valid source object is required.");
@@ -518,19 +522,28 @@ export function detectMoneyCandidates(source) {
   const matches = collectMoneyMatches(matchingText);
   const sourceHash = stableHash(source.sourceId);
 
-  return matches.map((match, index) => ({
-    candidateId:
-      `cand-money-${sourceHash}-${match.start}-${index}`,
-    fieldId: "budget",
-    proposedValue: match.currencyCode
-      ? `${match.currencyCode} ${match.amount}`
-      : match.amount,
-    kind: "concrete",
-    sourceId: source.sourceId,
-    quote: source.text.slice(match.start, match.end),
-    start: match.start,
-    end: match.end,
-    detectorId: "money-detector",
-    origin: "rules",
-  }));
+  return matches.map((match, index) => {
+    // "around 50k" or "50k or so" is an estimate, not a confirmed budget.
+    const before = APPROXIMATE_BEFORE_REGEX.exec(matchingText.slice(0, match.start));
+    const after = APPROXIMATE_AFTER_REGEX.exec(matchingText.slice(match.end));
+    const isApproximate = Boolean(before || after);
+    const start = before ? before.index : match.start;
+    const end = after ? match.end + after[0].length : match.end;
+
+    return {
+      candidateId:
+        `cand-money-${sourceHash}-${match.start}-${index}`,
+      fieldId: "budget",
+      proposedValue: match.currencyCode
+        ? `${match.currencyCode} ${match.amount}`
+        : match.amount,
+      kind: isApproximate ? "hedge" : "concrete",
+      sourceId: source.sourceId,
+      quote: source.text.slice(start, end),
+      start,
+      end,
+      detectorId: "money-detector",
+      origin: "rules",
+    };
+  });
 }

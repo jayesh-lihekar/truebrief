@@ -11,7 +11,7 @@ const WITH_KEY = { GEMINI_API_KEY: "test-key" };
 const VIDEO =
   "I need my 20-minute wedding footage edited into a 5-minute highlight reel with music and colour grading. Deliver in 4K MP4 by 10 January 2027. Budget is 15000 rupees.";
 const EVENT =
-  "We are organising a product launch event for 200 guests in Mumbai on 5 March 2027. Need venue, catering and stage setup. Budget around 5 lakh.";
+  "We are organising a product launch event for 200 guests in Mumbai on 5 March 2027. Need venue, catering and stage setup. Budget 5 lakh.";
 const DESIGN =
   "Need a logo and brand identity for my cafe, with warm colours and a playful style. Business card too. 3 logo concepts, 2 revision rounds. Budget INR 8000.";
 
