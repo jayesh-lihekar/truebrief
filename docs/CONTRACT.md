@@ -80,9 +80,14 @@ Only verified evidence can support Confirmed.
 ### Confirmed
 - A concrete value is available.
 - At least one verified quote supports it.
+- Multi-value fields (pagesAndScope, features, contentAndAssets, responsibilities,
+  technologyAndHosting, designDirection) list every distinct value, joined
+  with ", ", with every quote kept.
 
 ### Unclear
-- The client mentioned the field but wording is vague or hedged.
+- The client mentioned the field but wording is vague or hedged, or
+- a single-value field received different values inside ONE message, or
+- only a verified AI suggestion supports the field (source "ai_verified").
 - A verified quote is required.
 - No confirmed value is assigned.
 
@@ -91,9 +96,20 @@ Only verified evidence can support Confirmed.
 - No value or evidence is assigned.
 
 ### Conflicting
-- V1 supports conflicting numeric, date, and monetary values.
+- A single-value field received different verified values from DIFFERENT
+  sources (the original request and an accepted reply), or
+- a verified AI suggestion disagrees with a rules-Confirmed single value.
 - At least two different verified values are required.
 - The system must not silently choose one value.
+
+### Statements that are not requirements
+- Concrete values inside a question (a sentence ending with "?") are ignored.
+- Negated values ("No login is needed", "without a blog") are ignored;
+  limits such as "no later than" and "not more than" still count.
+- Technology the client wants to leave ("migrate from X") is ignored.
+
+### Item source
+Each item has source: rules | ai_verified | mixed (default rules).
 
 ## 7. AnalysisResult
 
@@ -108,9 +124,17 @@ Contains:
 - checklist
 - questions
 - rejectedCandidateCount
-- processingMode
+- processingMode (rules_only | ai_assisted | rules_fallback)
 - usedAI
+- aiUsed (equals usedAI)
+- aiAccepted (verified AI suggestions)
+- aiRejected (AI suggestions that failed validation or verification)
+- fallbackReason (null or missing_key | timeout | network_error |
+  quota_exceeded | invalid_json | schema_mismatch | ai_error)
 - warnings
+
+AI may only suggest. Every AI quote is located and verified by our code;
+positions never come from the AI. AI never makes a field Confirmed by itself.
 
 All 13 fields must be represented exactly once.
 Counts must match the items.
@@ -158,8 +182,10 @@ Low < 5
 - A reply must be explicitly matched to a question or field.
 - Linking a reply to a clarification question only preselects its requirement field; it never auto-accepts the reply.
 - User confirmation is required before a reply is accepted.
-- Accepted replies trigger re-analysis.
-- Contradictory numeric, date, or monetary values remain Conflicting until resolved.
+- Accepting a reply for field X re-analyses only field X; every other field
+  stays exactly as it was.
+- A different value from an accepted reply than the original request makes a
+  single-value field Conflicting until resolved.
 
 ## 11. Change tracking
 
