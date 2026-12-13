@@ -73,7 +73,7 @@ export const SYSTEM_INSTRUCTION = [
   "Use only these field ids:",
   FIELD_LIST,
   'suggestedStatus is "confirmed" for a specific value or "unclear" for a vague one.',
-  "value is a short clean name for a confirmed item (for example \"Colour grading\" or \"INR 15000\").",
+  "value is a short clean name for a confirmed item (for example \"Color grading\" or \"INR 15000\").",
   "Never use a question or a negative sentence (\"we do not need X\") as a confirmed item.",
   "Never invent values. If nothing is stated for a field, leave it out.",
 ].join("\n");

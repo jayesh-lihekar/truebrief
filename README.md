@@ -68,7 +68,7 @@ Keys are read only on the server. Do not give them a `NEXT_PUBLIC_` prefix.
 | `GEMINI_API_KEY` | No | Enables AI assist. Empty means rules-only. Server only. |
 | `GEMINI_MODEL` | No | Gemini model name. Defaults to `gemini-3.8-flash`. |
 | `GROQ_API_KEY` | No | Uses Groq instead of Gemini for AI assist. Server only. |
-| `GROQ_MODEL` | No | Groq model name. Set it to a current Groq chat model; the live site uses `openai/gpt-oss-20b`. The built-in default `llama-3.3-70b-versatile` is no longer offered by Groq. |
+| `GROQ_MODEL` | No | Groq model name. Set it to a current Groq chat model; the live site uses `openai/gpt-oss-20b`. It is also the built-in default. |
 | `AI_PROVIDER` | No | `groq` or `gemini` to choose when both keys are set. |
 | `AI_TIMEOUT_MS` | No | AI time limit in ms (2000-60000). Default 9000. The live site on Vercel uses 20000. |
 

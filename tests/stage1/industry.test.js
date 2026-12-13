@@ -20,7 +20,7 @@ describe("any-industry analysis", () => {
     const result = analyzeRequest(VIDEO);
     expect(result.domain).toBe("video");
     expect(itemOf(result, "projectType")).toMatchObject({ label: "confirmed", value: "Wedding video editing" });
-    expect(itemOf(result, "features").value).toContain("Colour grading");
+    expect(itemOf(result, "features").value).toContain("Color grading");
     expect(itemOf(result, "technologyAndHosting").value).toContain("4K resolution");
     expect(result.counts.confirmed).toBeGreaterThanOrEqual(6);
   });

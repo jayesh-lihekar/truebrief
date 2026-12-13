@@ -45,7 +45,7 @@ function getProcessingModeMeta(analysis) {
   }
   if (analysis?.processingMode === "rules_fallback") {
     return {
-      label: `Rules-only (${FALLBACK_REASON_TEXT[analysis.fallbackReason] ?? "AI unavailable"})`,
+      label: "Rules-only (AI unavailable)",
       title: "AI was unavailable; deterministic rules-only fallback ran",
       badgeClass:
         "border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] text-[var(--tb-unclear-ink)]",
@@ -826,7 +826,7 @@ export default function OutputTabs({
                   Clarification Questions
                 </h2>
                 <p className="mt-1 text-[13px] text-[var(--tb-ink-secondary)]">
-                  Send the {Math.min(FIRST_QUESTIONS, analysis.questions?.length ?? 0) || ""} most important questions first so the client is not overwhelmed. Re-analyse after they reply.
+                  Send the {Math.min(FIRST_QUESTIONS, analysis.questions?.length ?? 0) || ""} most important questions first so the client is not overwhelmed. Re-analyze after they reply.
                 </p>
               </div>
 

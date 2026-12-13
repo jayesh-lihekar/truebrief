@@ -31,6 +31,12 @@ describe("B3 duplicate values", () => {
     const item = field("We will provide the logo and photos for the website.", "contentAndAssets");
     expect(item.value).toBe("Client provides logo, Client provides images");
   });
+
+  it("does not repeat Logo next to Client sends logo", () => {
+    const item = field("We will send the logo for the website.", "contentAndAssets");
+    expect(item.value.split(", ")).not.toContain("Logo");
+    expect(item.value).toContain("Client sends logo");
+  });
 });
 
 describe("B4 project and client name", () => {

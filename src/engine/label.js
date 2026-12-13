@@ -9,7 +9,10 @@ import {
   getFieldDefinition,
 } from "./data/fields.js";
 
-// "Client provides logo" already says "Logo": drop the plain duplicate.
+// "Client provides logo" or "Client sends logo" already says "Logo": drop
+// the plain duplicate.
+const HANDOVER_VERBS = ["provides", "sends", "supplies", "shares", "gives", "delivers", "uploads"];
+
 function dedupeMultiValues(values) {
   const lower = values.map((value) => String(value).toLowerCase());
   return values.filter((value, index) => {
@@ -17,7 +20,8 @@ function dedupeMultiValues(values) {
     if (lower.indexOf(plain) !== index) return false;
     return !lower.some(
       (other, otherIndex) =>
-        otherIndex !== index && other !== plain && other.endsWith(` provides ${plain}`)
+        otherIndex !== index && other !== plain &&
+        HANDOVER_VERBS.some((verb) => other.endsWith(` ${verb} ${plain}`))
     );
   });
 }

@@ -100,7 +100,7 @@ export function computePercentages(counts) {
  */
 export function buildExportModel(briefState, options = {}) {
   const analysis = briefState?.currentAnalysis;
-  if (!analysis) throw new Error("There is no analysed brief to export.");
+  if (!analysis) throw new Error("There is no analyzed brief to export.");
 
   const date = options.date ?? new Date().toISOString().slice(0, 10);
   const sourceMap = new Map(analysis.sourceSegments.map((source) => [source.sourceId, source]));

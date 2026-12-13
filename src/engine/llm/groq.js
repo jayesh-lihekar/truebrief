@@ -5,7 +5,7 @@
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 // Override with GROQ_MODEL when Groq renames or retires a model.
-export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 
 const SCHEMA_HINT =
   'Answer with JSON only, in this shape: {"candidates":[{"fieldId":"...","quote":"...",' +
