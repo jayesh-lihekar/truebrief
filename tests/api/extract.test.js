@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import { readFileSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { Document, Packer, Paragraph } from "docx";
 
@@ -104,6 +105,14 @@ describe("POST /api/extract", () => {
     const { status, data } = await upload(bytes, "broken.pdf", MIME.pdf);
     expect(status).toBe(422);
     expect(data.error).toMatch(/could not be read/i);
+  });
+
+  it("rejects a password-protected PDF", async () => {
+    // tests/fixtures/files/encrypted.pdf: AES-128, user password "secret".
+    const bytes = readFileSync("tests/fixtures/files/encrypted.pdf");
+    const { status, data } = await upload(bytes, "locked.pdf", MIME.pdf);
+    expect(status).toBe(422);
+    expect(data.error).toMatch(/password-protected/i);
   });
 
   it("rejects a corrupt DOCX", async () => {
