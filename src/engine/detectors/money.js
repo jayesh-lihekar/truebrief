@@ -292,7 +292,10 @@ function parseAmount(match) {
 
   if (normalizedAmount === null) return null;
 
-  const currencyCode = getCurrencyCode(prefix, suffix);
+  // Lakh and crore are Indian units, so they mean rupees.
+  const currencyCode =
+    getCurrencyCode(prefix, suffix) ??
+    (/^(?:lakhs?|lacs?|crores?|cr)$/i.test(multiplierText) ? "INR" : null);
 
   return {
     amount: normalizedAmount,

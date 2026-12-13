@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getFieldDefinition } from "../data/fields.js";
+import { getFieldQuestion } from "../data/domains.js";
 
 const STATUS_MULTIPLIERS = Object.freeze({
   conflicting: 1.5,
@@ -13,7 +14,7 @@ function getPriority(score) {
   return "low";
 }
 
-export function generateQuestions(items) {
+export function generateQuestions(items, domainId = "website") {
   if (!Array.isArray(items)) {
     throw new TypeError("Requirements must be an array.");
   }
@@ -38,9 +39,7 @@ export function generateQuestions(items) {
       return {
         questionId: `question-${randomUUID()}`,
         fieldId: item.fieldId,
-        text:
-          definition.questionTemplate ||
-          `Please clarify ${definition.label}.`,
+        text: getFieldQuestion(item.fieldId, domainId),
         score,
         priority: getPriority(score),
         unresolvedStatus: item.label,

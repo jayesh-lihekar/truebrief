@@ -105,7 +105,7 @@ describe("TrueBrief Money Detector", () => {
       makeSource("The budget is 1.5 lakh.")
     );
 
-    expect(result[0].proposedValue).toBe("150000");
+    expect(result[0].proposedValue).toBe("INR 150000");
   });
 
   it("detects crore multiplier", () => {
@@ -113,7 +113,7 @@ describe("TrueBrief Money Detector", () => {
       makeSource("The budget is 2 crore.")
     );
 
-    expect(result[0].proposedValue).toBe("20000000");
+    expect(result[0].proposedValue).toBe("INR 20000000");
   });
 
   it("detects amounts with rupees suffix", () => {

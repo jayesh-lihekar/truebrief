@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { getFieldDefinition } from "../engine/data/fields.js";
+import { getFieldLabel } from "../engine/data/domains.js";
 
 const HIGHLIGHT_STYLES = {
   confirmed:
@@ -12,7 +12,7 @@ const HIGHLIGHT_STYLES = {
     "bg-[var(--tb-conflicting-bg)] text-[var(--tb-conflicting-ink)] border-b-2 border-[var(--tb-conflicting-dot)]",
 };
 
-function collectRangesForSource(items, sourceId, textLength) {
+function collectRangesForSource(items, sourceId, textLength, domain) {
   const ranges = [];
 
   for (const item of items || []) {
@@ -37,7 +37,7 @@ function collectRangesForSource(items, sourceId, textLength) {
         start: evidence.start,
         end: evidence.end,
         label: item.label,
-        fieldLabel: getFieldDefinition(item.fieldId)?.label ?? item.fieldId,
+        fieldLabel: getFieldLabel(item.fieldId, domain),
         evidenceId: evidence.evidenceId,
       });
     }
@@ -122,6 +122,7 @@ export default function OriginalText({
   text = "",
   sourceId,
   items = [],
+  domain,
   activeEvidenceId = null,
   navigationKey = 0,
 }) {
@@ -199,7 +200,8 @@ export default function OriginalText({
           const ranges = collectRangesForSource(
             items,
             source.sourceId,
-            source.text.length
+            source.text.length,
+            domain
           );
           return (
             <div

@@ -231,7 +231,7 @@ function validateCandidate(candidate, detector, source) {
  * Returns schema-validated candidates sorted by source position.
  * It does not verify semantic truth or assign requirement labels.
  */
-export function runAllDetectors(source) {
+export function runAllDetectors(source, extraDetectors = []) {
   const accepted = validateSource(source);
 
   if (!accepted) {
@@ -244,7 +244,7 @@ export function runAllDetectors(source) {
   const questionRanges = findQuestionRanges(source.text);
   const matchingText = normaliseForMatching(source.text);
 
-  for (const detector of DETECTORS) {
+  for (const detector of [...DETECTORS, ...extraDetectors]) {
     const detected = detector.detect(source);
 
     if (!Array.isArray(detected)) {
@@ -292,7 +292,7 @@ export function runAllDetectors(source) {
  *
  * Source IDs and candidate IDs must remain unique across the collection.
  */
-export function runAllDetectorsForSources(sources) {
+export function runAllDetectorsForSources(sources, options = {}) {
   if (!Array.isArray(sources) || sources.length === 0) {
     throw new Error("At least one source segment is required.");
   }
@@ -313,7 +313,7 @@ export function runAllDetectorsForSources(sources) {
   }
 
   const candidates = sources.flatMap((source) =>
-    runAllDetectors(source)
+    runAllDetectors(source, options.extraDetectors ?? [])
   );
 
   const candidateIds = candidates.map(

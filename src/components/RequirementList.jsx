@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { getFieldDefinition } from "../engine/data/fields.js";
+import { getFieldLabel } from "../engine/data/domains.js";
 import { SolidStatusIcon } from "./Icons.jsx";
 
 const STATUS_META = {
@@ -31,9 +32,9 @@ const STATUS_META = {
   },
 };
 
-function getTitle(fieldId = "") {
+function getTitle(fieldId = "", domain) {
   return (
-    getFieldDefinition(fieldId)?.label ??
+    getFieldLabel(fieldId, domain) ??
     fieldId
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/^./, (letter) => letter.toUpperCase())
@@ -46,6 +47,7 @@ function getRequirementDomId(fieldId = "") {
 
 export default function RequirementList({
   items = [],
+  domain,
   selectedStatus = null,
   navigationKey = 0,
   onSelectFilter,
@@ -178,7 +180,7 @@ export default function RequirementList({
                       className="h-[18px] w-[18px] transition-transform duration-200"
                     />
                     <h3 className="text-[14px] font-semibold text-[var(--tb-ink)]">
-                      {getTitle(item.fieldId)}
+                      {getTitle(item.fieldId, domain)}
                     </h3>
                   </div>
                   <div className="flex items-center gap-1.5">

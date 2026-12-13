@@ -12,6 +12,25 @@ import { generateQuestions } from "./generate/questions.js";
 import { AnalysisResultSchema } from "../shared/schemas.js";
 import { getAllFieldIds } from "./data/fields.js";
 import { detectProjectIdentity } from "./identity.js";
+import { detectDomainDetailCandidates } from "./detectors/project-details.js";
+import { domainForProjectType, getDomain } from "./data/domains.js";
+
+// Industry of the request, from the project-type words found. A specific
+// industry (video, event...) wins over a plain "website" mention.
+export function domainDetectors(domain) {
+  return [
+    { id: "domain-detail-detector", detect: (source) => detectDomainDetailCandidates(source, domain) },
+  ];
+}
+
+export function pickDomain(verified) {
+  const domains = verified
+    .filter(({ candidate }) => candidate.fieldId === "projectType")
+    .map(({ candidate }) => domainForProjectType(candidate.proposedValue))
+    .filter((id) => id !== "general");
+  if (domains.length === 0) return "general";
+  return domains.find((id) => id !== "website") ?? "website";
+}
 
 function createId(prefix) {
   return `${prefix}-${randomUUID()}`;
@@ -39,8 +58,18 @@ export function analyzeSources(inputSources, options = {}) {
   }
 
   const sources = normaliseSources(inputSources);
-  const candidates = runAllDetectorsForSources(sources);
-  const verification = verifyCandidates(candidates, sources);
+
+  // Pass 1: general words, which also find the project type.
+  let verification = verifyCandidates(runAllDetectorsForSources(sources), sources);
+  const domain = pickDomain(verification.verified);
+
+  // Pass 2: add the words of that industry only.
+  if (getDomain(domain).aliases.length > 0) {
+    verification = verifyCandidates(
+      runAllDetectorsForSources(sources, { extraDetectors: domainDetectors(domain) }),
+      sources
+    );
+  }
 
   const items = labelVerifiedCandidates(verification.verified);
   const fieldIds = getAllFieldIds();
@@ -86,7 +115,8 @@ export function analyzeSources(inputSources, options = {}) {
     counts: countLabels(items),
     projectBrief: generateProjectBrief(items),
     checklist: generateChecklist(items),
-    questions: generateQuestions(items),
+    questions: generateQuestions(items, domain),
+    domain,
 
     ...detectProjectIdentity(sources),
 

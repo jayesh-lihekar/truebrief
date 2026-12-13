@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { normaliseSource, normaliseSources } from "./normalise.js";
 import { runAllDetectorsForSources } from "./detectors/index.js";
 import { verifyCandidates } from "./verify.js";
-import { analyzeSources } from "./analyze.js";
+import { analyzeSources, domainDetectors } from "./analyze.js";
 import { classifyChange } from "./changeTypes.js";
 import { labelVerifiedCandidates } from "./label.js";
 import { generateProjectBrief } from "./generate/brief.js";
@@ -364,7 +364,9 @@ export function confirmReplyMatch(input) {
         source.sourceType === "original" ||
         fieldReplySourceIds.has(source.sourceId)
     );
-    const fieldCandidates = runAllDetectorsForSources(fieldSources).filter(
+    const fieldCandidates = runAllDetectorsForSources(fieldSources, {
+      extraDetectors: domainDetectors(fullAnalysis.domain),
+    }).filter(
       (candidate) => candidate.fieldId === fieldId
     );
     const fieldVerification = verifyCandidates(fieldCandidates, fieldSources);
@@ -392,7 +394,7 @@ export function confirmReplyMatch(input) {
       counts,
       projectBrief: generateProjectBrief(items),
       checklist: generateChecklist(items),
-      questions: generateQuestions(items),
+      questions: generateQuestions(items, fullAnalysis.domain),
     });
 
     changeList = buildChangeList(

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getFieldDefinition } from "../engine/data/fields.js";
+import { getFieldLabel } from "../engine/data/domains.js";
 import { FIELD_IDS } from "../shared/constants.js";
 import {
   analyzeRequest,
@@ -10,9 +10,9 @@ import {
 } from "../lib/api/client.js";
 import { ArrowRightIcon } from "./Icons.jsx";
 
-function formatFieldLabel(fieldId) {
+function formatFieldLabel(fieldId, domain) {
   return (
-    getFieldDefinition(fieldId)?.label ??
+    getFieldLabel(fieldId, domain) ??
     fieldId.replace(/([A-Z])/g, " $1")
   );
 }
@@ -242,7 +242,7 @@ export default function ReplyPanel({
             </option>
             {questions.map((question) => (
               <option key={question.questionId} value={question.questionId}>
-                {formatFieldLabel(question.fieldId)}: {question.text}
+                {formatFieldLabel(question.fieldId, analysis?.domain)}: {question.text}
               </option>
             ))}
           </select>
@@ -315,7 +315,7 @@ export default function ReplyPanel({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12px] font-semibold text-[var(--tb-ink-secondary)]">
                     {reply.matchedFieldId
-                      ? formatFieldLabel(reply.matchedFieldId)
+                      ? formatFieldLabel(reply.matchedFieldId, analysis?.domain)
                       : "Unmatched"}
                   </span>
 
@@ -365,7 +365,7 @@ export default function ReplyPanel({
                       <option value="">Select a requirement field</option>
                       {FIELD_IDS.map((fieldId) => (
                         <option key={fieldId} value={fieldId}>
-                          {formatFieldLabel(fieldId)}
+                          {formatFieldLabel(fieldId, analysis?.domain)}
                         </option>
                       ))}
                     </select>
@@ -421,7 +421,7 @@ export default function ReplyPanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-semibold text-[var(--tb-ink)]">
-                    {formatFieldLabel(change.fieldId)}
+                    {formatFieldLabel(change.fieldId, analysis?.domain)}
                   </span>
                   <span className="rounded-full border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-2 py-0.5 text-[11px] font-medium uppercase text-[var(--tb-ink-secondary)]">
                     {change.changeType.replace(/_/g, " ")}

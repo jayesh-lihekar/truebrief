@@ -46,17 +46,17 @@ The client has not mentioned these yet:
 
 Ask these first:
 
-1. What conditions will determine that the project is complete? (Definition of Done · High priority)
+1. How will you decide the work is finished and approved? (Definition of Done · High priority)
 2. Which specific features must be included? (Features · High priority)
 3. Who will provide the content, images, and other assets? (Content and Assets · High priority)
 
 Ask later, once the answers above are in:
 
-- Who will provide and manage each project resource? (Responsibilities)
+- Who is responsible for each part on your side? (Responsibilities)
 - Can you share examples or references for the desired design? (Design Direction)
 - Are there any required technologies or hosting preferences? (Technology and Hosting)
-- How many revision rounds are expected? (Revision Policy)
-- Who is the intended audience? (Target Audience)
+- How many rounds of changes do you expect? (Revision Policy)
+- Who is this for? (Target Audience)
 - Is ongoing support or maintenance required? (Support and Maintenance)
 
 ## 5. Deliverables checklist

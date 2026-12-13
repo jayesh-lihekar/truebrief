@@ -1,8 +1,17 @@
 import { findWhitespaceFlexibleTermPositions, normaliseForMatching } from "../normalise.js";
+import { DOMAINS, getDomain, domainForProjectType } from "../data/domains.js";
 
 const DETECTOR_ID = "project-details-detector";
 
+// Project types of other industries (video, design, event...) come from the
+// industry profiles. Their other words are added only once the industry is
+// known, by detectDomainDetailCandidates.
+const DOMAIN_PROJECT_TYPE_DEFINITIONS = DOMAINS.flatMap((domain) =>
+  domain.projectTypeAliases.map((entry) => ({ fieldId: "projectType", value: entry.value, aliases: entry.aliases }))
+);
+
 const ALIAS_DEFINITIONS = Object.freeze([
+  ...DOMAIN_PROJECT_TYPE_DEFINITIONS,
   // Project type
   { fieldId: "projectType", value: "E-commerce website", aliases: ["e-commerce website", "ecommerce website", "e-commerce store", "ecommerce store", "online store", "online shop", "shopping website"] },
   { fieldId: "projectType", value: "Landing page", aliases: ["landing page", "one-page website", "single-page website"] },
@@ -199,10 +208,10 @@ function isLikelyAudiencePhrase(quote) {
 // capital letter ("Build it with React", not "react quickly").
 const CAPITALISED_ONLY_ALIASES = new Set(["react", "angular"]);
 
-function collectAliasMatches(matchingText, originalText = matchingText) {
+function collectAliasMatches(matchingText, originalText = matchingText, definitions = ALIAS_DEFINITIONS) {
   const found = [];
 
-  for (const definition of ALIAS_DEFINITIONS) {
+  for (const definition of definitions) {
     for (const alias of definition.aliases) {
       const normalizedAlias = normaliseForMatching(alias);
       const positions = findTermPositions(matchingText, normalizedAlias);
@@ -314,7 +323,30 @@ function removeSameFieldOverlaps(candidates) {
  * This detector only creates evidence-backed candidates.
  * It does not assign final labels or infer missing information.
  */
-export function detectProjectDetailsCandidates(source) {
+// "wedding footage" and "highlight reel" in one message describe one
+// project, not two. Within one industry the most specific type (listed
+// first) names them all, so they do not look like an unclear answer.
+const PROJECT_TYPE_RANK = new Map(
+  ALIAS_DEFINITIONS.filter((d) => d.fieldId === "projectType").map((d, i) => [d.value, i])
+);
+
+function mergeSameDomainProjectTypes(items) {
+  const best = new Map();
+  for (const item of items) {
+    if (item.fieldId !== "projectType") continue;
+    const domain = domainForProjectType(item.proposedValue);
+    const rank = PROJECT_TYPE_RANK.get(item.proposedValue) ?? Infinity;
+    const current = best.get(domain);
+    if (!current || rank < current.rank) best.set(domain, { value: item.proposedValue, rank });
+  }
+  return items.map((item) =>
+    item.fieldId === "projectType"
+      ? { ...item, proposedValue: best.get(domainForProjectType(item.proposedValue)).value }
+      : item
+  );
+}
+
+export function detectProjectDetailsCandidates(source, options = {}) {
   if (!source || typeof source !== "object" || Array.isArray(source)) {
     throw new TypeError("A valid source object is required.");
   }
@@ -340,12 +372,14 @@ export function detectProjectDetailsCandidates(source) {
     throw new Error("Matching text must preserve source length.");
   }
 
-  const found = [
-    ...collectAliasMatches(matchingText, source.text),
-    ...collectRegexMatches(matchingText),
-  ];
+  const found = options.definitions
+    ? collectAliasMatches(matchingText, source.text, options.definitions)
+    : [
+        ...collectAliasMatches(matchingText, source.text),
+        ...collectRegexMatches(matchingText),
+      ];
 
-  const selected = removeSameFieldOverlaps(found);
+  const selected = mergeSameDomainProjectTypes(removeSameFieldOverlaps(found));
   const sourceHash = stableHash(source.sourceId);
 
   return selected.map((item, index) => {
@@ -353,7 +387,7 @@ export function detectProjectDetailsCandidates(source) {
 
     return {
       candidateId:
-        `cand-project-details-${sourceHash}-${item.fieldId}-${item.start}-${index}`,
+        `cand-${options.idPrefix ?? "project-details"}-${sourceHash}-${item.fieldId}-${item.start}-${index}`,
       fieldId: item.fieldId,
       proposedValue: item.proposedValue,
       kind: getCandidateKind(quote),
@@ -361,8 +395,20 @@ export function detectProjectDetailsCandidates(source) {
       quote,
       start: item.start,
       end: item.end,
-      detectorId: DETECTOR_ID,
+      detectorId: options.detectorId ?? DETECTOR_ID,
       origin: "rules",
     };
+  });
+}
+// Industry words (for example "colour grading" for video, "catering" for an
+// event). Run only after the industry is known, so "host it on Netlify" is
+// never read as an event host.
+export function detectDomainDetailCandidates(source, domainId) {
+  const domain = getDomain(domainId);
+  if (!domain.aliases.length) return [];
+  return detectProjectDetailsCandidates(source, {
+    definitions: domain.aliases,
+    idPrefix: `domain-${domain.id}`,
+    detectorId: "domain-detail-detector",
   });
 }

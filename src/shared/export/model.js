@@ -1,3 +1,4 @@
+import { getDomain, getFieldLabel } from "../../engine/data/domains.js";
 // One export model for every format (Markdown, Word, PDF).
 //
 // Only verified values are exported: a Confirmed value is included only
@@ -33,10 +34,10 @@ function toQuote(evidence, sourceMap) {
   };
 }
 
-function exportField(definition, item, sourceMap) {
+function exportField(definition, item, sourceMap, domain) {
   const base = {
     fieldId: definition.id,
-    label: definition.label,
+    label: getFieldLabel(definition.id, domain),
     analysisLabel: item?.label ?? "missing",
     notes: item?.notes ?? [],
   };
@@ -106,7 +107,7 @@ export function buildExportModel(briefState, options = {}) {
   const itemsById = new Map(analysis.items.map((item) => [item.fieldId, item]));
 
   const fields = FIELD_DEFINITIONS.map((definition) =>
-    exportField(definition, itemsById.get(definition.id), sourceMap)
+    exportField(definition, itemsById.get(definition.id), sourceMap, analysis.domain)
   );
 
   const projectType = fields.find((field) => field.fieldId === "projectType");
@@ -114,7 +115,7 @@ export function buildExportModel(briefState, options = {}) {
     ? `Project brief: ${projectType.value}`
     : "Project brief";
 
-  const labelOf = new Map(FIELD_DEFINITIONS.map((field) => [field.id, field.label]));
+  const labelOf = new Map(FIELD_DEFINITIONS.map((field) => [field.id, getFieldLabel(field.id, analysis.domain)]));
 
   const counts = {
     confirmed: fields.filter((field) => field.status === "confirmed").length,
@@ -132,7 +133,7 @@ export function buildExportModel(briefState, options = {}) {
     title,
     reportTitle: "PROJECT BRIEF",
     projectName: analysis.projectName || projectTypeValue || "Untitled project",
-    projectType: projectTypeValue || "To be confirmed",
+    projectType: projectTypeValue || (analysis.domain && analysis.domain !== "general" ? getDomain(analysis.domain).label : "To be confirmed"),
     clientName: analysis.clientName || "Not provided",
     counts,
     percentages: computePercentages(counts),

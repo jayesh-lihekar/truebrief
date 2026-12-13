@@ -15,6 +15,7 @@ import {
   ITEM_SOURCES,
   AI_FALLBACK_REASONS,
 } from "./constants.js";
+import { DOMAIN_IDS } from "../engine/data/domains.js";
 
 const IdentifierSchema = z.string().min(1).max(120);
 
@@ -224,6 +225,7 @@ export const AnalysisResultSchema = z.object({
   aiRejected: z.number().int().nonnegative().default(0),
   fallbackReason: z.enum(AI_FALLBACK_REASONS).nullable().default(null),
 
+  domain: z.enum(DOMAIN_IDS).default("website"),
   projectName: z.string().max(120).nullable().default(null),
   clientName: z.string().max(120).nullable().default(null),
 
@@ -486,6 +488,7 @@ export const AiCandidateSchema = z.object({
   fieldId: FieldIdSchema,
   quote: z.string().min(1).max(500),
   suggestedStatus: z.enum(["confirmed", "unclear"]),
+  value: z.string().min(1).max(200).optional(),
   note: z.string().max(200).optional(),
 }).strict();
 

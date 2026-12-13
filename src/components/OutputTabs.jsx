@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getFieldDefinition } from "../engine/data/fields.js";
+import { getFieldLabel } from "../engine/data/domains.js";
 import {
   BoxIcon,
   CheckIcon,
@@ -89,7 +90,7 @@ function formatBriefForCopy(analysis) {
     lines.push("## Confirmed Requirements");
     for (const item of confirmed) {
       const def = getFieldDefinition(item.fieldId);
-      lines.push(`- ${def?.label ?? item.fieldId}: ${item.value}`);
+      lines.push(`- ${getFieldLabel(item.fieldId, analysis.domain)}: ${item.value}`);
     }
     lines.push("");
   }
@@ -152,6 +153,7 @@ function RequirementAccordionGroup({
   variant,
   title,
   items,
+  domain,
   isOpen,
   onToggle,
   barClass,
@@ -192,7 +194,7 @@ function RequirementAccordionGroup({
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-[13px] font-semibold text-[var(--tb-ink)]">
-                      {def?.label ?? item.fieldId}
+                      {getFieldLabel(item.fieldId, domain)}
                     </span>
                     {item.value && (
                       <span className="text-[12.5px] font-medium text-[var(--tb-confirmed-ink)]">
@@ -608,6 +610,7 @@ export default function OutputTabs({
                   variant="confirmed"
                   title="Confirmed Requirements"
                   items={confirmedItems}
+                  domain={analysis.domain}
                   isOpen={openAccordions.confirmed}
                   onToggle={(open) =>
                     setOpenAccordions((prev) => ({ ...prev, confirmed: open }))
@@ -621,6 +624,7 @@ export default function OutputTabs({
                   variant="unclear"
                   title="Unclear Requirements"
                   items={unclearItems}
+                  domain={analysis.domain}
                   isOpen={openAccordions.unclear}
                   onToggle={(open) =>
                     setOpenAccordions((prev) => ({ ...prev, unclear: open }))
@@ -634,6 +638,7 @@ export default function OutputTabs({
                   variant="missing"
                   title="Missing Decisions"
                   items={missingItems}
+                  domain={analysis.domain}
                   isOpen={openAccordions.missing}
                   onToggle={(open) =>
                     setOpenAccordions((prev) => ({ ...prev, missing: open }))
@@ -648,6 +653,7 @@ export default function OutputTabs({
                     variant="conflicting"
                     title="Conflicting Requirements"
                     items={conflictingItems}
+                    domain={analysis.domain}
                     isOpen={openAccordions.conflicting}
                     onToggle={(open) =>
                       setOpenAccordions((prev) => ({
@@ -683,6 +689,7 @@ export default function OutputTabs({
 
             <RequirementList
               items={analysis.items}
+              domain={analysis.domain}
               selectedStatus={selectedStatus}
               navigationKey={requirementNavigationKey}
               onSelectFilter={onSelectStatus}
@@ -695,6 +702,7 @@ export default function OutputTabs({
               text={originalSource?.text || sourceText}
               sourceId={originalSource?.sourceId}
               items={analysis.items}
+              domain={analysis.domain}
               activeEvidenceId={activeEvidenceId}
               navigationKey={evidenceNavigationKey}
             />
@@ -862,7 +870,7 @@ export default function OutputTabs({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[12px] font-semibold text-[var(--tb-ink-secondary)]">
-                          {idx + 1}. {def?.label ?? question.fieldId}
+                          {idx + 1}. {getFieldLabel(question.fieldId, analysis.domain)}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span
