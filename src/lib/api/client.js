@@ -1,4 +1,6 @@
-export const REQUEST_TIMEOUT_MS = 12000;
+// Long enough for AI_TIMEOUT_MS on hosts that allow it; the server always
+// answers (with a rules-only fallback) before its own limit.
+export const REQUEST_TIMEOUT_MS = 30000;
 
 async function requestJson(url, options = {}) {
   const { timeoutMs = REQUEST_TIMEOUT_MS, json = true, ...fetchOptions } = options;

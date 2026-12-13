@@ -475,7 +475,7 @@ export default function OutputTabs({
                     Project Brief
                   </h2>
                   <span
-                    title={modeMeta.title}
+                    title={analysis.fallbackDetail ? `${modeMeta.title}. Details: ${analysis.fallbackDetail}` : modeMeta.title}
                     className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${modeMeta.badgeClass}`}
                   >
                     {modeMeta.label}
@@ -491,6 +491,11 @@ export default function OutputTabs({
                     className="mt-2 rounded-[8px] border border-[var(--tb-unclear-border)] bg-[var(--tb-unclear-bg)] px-2.5 py-1.5 text-[12px] text-[var(--tb-unclear-ink)]"
                   >
                     AI assist was unavailable ({FALLBACK_REASON_TEXT[analysis.fallbackReason] ?? "unknown reason"}). A rules-only analysis was used.
+                    {analysis.fallbackDetail ? (
+                      <span className="mt-0.5 block break-words text-[11px] opacity-80">
+                        Details: {analysis.fallbackDetail}
+                      </span>
+                    ) : null}
                   </p>
                 ) : null}
                 {analysis.aiUsed ? (

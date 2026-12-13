@@ -224,6 +224,8 @@ export const AnalysisResultSchema = z.object({
   aiAccepted: z.number().int().nonnegative().default(0),
   aiRejected: z.number().int().nonnegative().default(0),
   fallbackReason: z.enum(AI_FALLBACK_REASONS).nullable().default(null),
+  // Short technical reason from the AI provider (no keys, no request text).
+  fallbackDetail: z.string().max(240).nullable().default(null),
 
   domain: z.enum(DOMAIN_IDS).default("website"),
   projectName: z.string().max(120).nullable().default(null),

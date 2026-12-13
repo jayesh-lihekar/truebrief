@@ -14,6 +14,14 @@ import { createGeminiClient, DEFAULT_GEMINI_MODEL } from "./gemini.js";
 // Netlify synchronous functions must answer well inside their time limit.
 export const DEFAULT_AI_TIMEOUT_MS = 9000;
 
+// AI_TIMEOUT_MS lets a host with a longer function limit (Vercel) give
+// Gemini more time. Kept between 2 and 60 seconds.
+export function resolveTimeoutMs(env = process.env) {
+  const value = Number(env?.AI_TIMEOUT_MS);
+  if (!Number.isFinite(value) || value <= 0) return DEFAULT_AI_TIMEOUT_MS;
+  return Math.min(60000, Math.max(2000, Math.round(value)));
+}
+
 export class AiFallbackError extends Error {
   constructor(reason, message = reason) {
     super(message);
@@ -106,7 +114,7 @@ export async function requestAiCandidates(requestText, options = {}) {
 
   const client = options.client ?? createGeminiClient(apiKey);
   const model = env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? resolveTimeoutMs(env);
 
   const controller = new AbortController();
   const timer = setTimeout(
@@ -115,6 +123,13 @@ export async function requestAiCandidates(requestText, options = {}) {
   );
 
   let raw;
+  const attempts = [];
+  const onAttempt = (attempt) => {
+    const message = describeAiError({ message: attempt.message ?? "" });
+    attempts.push(`${attempt.name} ${attempt.status} ${attempt.ms}ms`);
+    // Server log only: never the key or the request text.
+    console.info(`[ai] ${model} ${attempt.name}: ${attempt.status} ${attempt.ms}ms${message ? ` ${message}` : ""}`);
+  };
 
   try {
     raw = await Promise.race([
@@ -124,6 +139,7 @@ export async function requestAiCandidates(requestText, options = {}) {
         contents: buildContents(requestText),
         jsonSchema: RESPONSE_JSON_SCHEMA,
         signal: controller.signal,
+        onAttempt,
       }),
       new Promise((_, reject) => {
         controller.signal.addEventListener("abort", () =>
@@ -133,7 +149,10 @@ export async function requestAiCandidates(requestText, options = {}) {
     ]);
   } catch (error) {
     const failure = new AiFallbackError(classifyError(error, controller.signal));
-    failure.detail = describeAiError(error);
+    failure.detail = [model, ...attempts, describeAiError(error)]
+      .filter(Boolean)
+      .join("; ")
+      .slice(0, 240);
     throw failure;
   } finally {
     clearTimeout(timer);

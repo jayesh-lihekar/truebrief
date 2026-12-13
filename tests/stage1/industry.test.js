@@ -118,3 +118,13 @@ describe("AI timing", () => {
     expect(DEFAULT_AI_TIMEOUT_MS).toBeLessThanOrEqual(9000);
   });
 });
+
+describe("fallback detail", () => {
+  it("a rejected AI call carries a short reason without the key", async () => {
+    const client = { generate: async () => { throw Object.assign(new Error("model not found AIzaSyA1234567890abcdefghijKLMNOP"), { status: 404 }); } };
+    const result = await analyzeRequestWithAI("We need a website. Budget INR 30000.", { useAI: true, env: WITH_KEY, client });
+    expect(result.fallbackReason).toBe("ai_error");
+    expect(result.fallbackDetail).toContain("404 model not found [key]");
+    expect(result.fallbackDetail).not.toContain("AIza");
+  });
+});

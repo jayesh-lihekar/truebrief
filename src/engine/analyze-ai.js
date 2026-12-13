@@ -13,9 +13,10 @@ export function isAiConfigured(env = process.env) {
   return Boolean(env.GEMINI_API_KEY && String(env.GEMINI_API_KEY).trim());
 }
 
-function fallback(rulesAnalysis, reason) {
+function fallback(rulesAnalysis, reason, detail = null) {
   return AnalysisResultSchema.parse({
     ...rulesAnalysis,
+    fallbackDetail: detail ? String(detail).slice(0, 240) : null,
     processingMode: "rules_fallback",
     usedAI: false,
     aiUsed: false,
@@ -52,7 +53,7 @@ export async function analyzeRequestWithAI(requestText, options = {}) {
     `[ai] ${Date.now() - startedAt}ms ${ai.reason ?? "ok"}${ai.detail ? ` (${ai.detail})` : ""}`
   );
 
-  if (ai.reason) return fallback(rulesAnalysis, ai.reason);
+  if (ai.reason) return fallback(rulesAnalysis, ai.reason, ai.detail);
   const aiCandidates = ai.candidates;
 
   try {
