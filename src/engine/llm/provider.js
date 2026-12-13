@@ -22,6 +22,17 @@ export class AiFallbackError extends Error {
   }
 }
 
+// Short, safe description of a provider error for the server log: the HTTP
+// status and the first part of Google's message. Never the key or request.
+export function describeAiError(error) {
+  const status = error?.status ?? error?.code ?? "";
+  const text = String(error?.message ?? "")
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]")
+    .replace(/\s+/g, " ")
+    .slice(0, 200);
+  return [status, text].filter(Boolean).join(" ");
+}
+
 // Slot meanings in plain words that fit any industry (website, video,
 // event, design, marketing, consulting...).
 const FIELD_LIST = FIELD_DEFINITIONS.map(
@@ -121,7 +132,9 @@ export async function requestAiCandidates(requestText, options = {}) {
       }),
     ]);
   } catch (error) {
-    throw new AiFallbackError(classifyError(error, controller.signal));
+    const failure = new AiFallbackError(classifyError(error, controller.signal));
+    failure.detail = describeAiError(error);
+    throw failure;
   } finally {
     clearTimeout(timer);
   }

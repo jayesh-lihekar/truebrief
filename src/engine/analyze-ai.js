@@ -39,13 +39,18 @@ export async function analyzeRequestWithAI(requestText, options = {}) {
   const startedAt = Date.now();
   const aiPromise = requestAiCandidates(requestText, { env, client, timeoutMs }).then(
     (candidates) => ({ candidates }),
-    (error) => ({ reason: error instanceof AiFallbackError ? error.reason : "ai_error" })
+    (error) => ({
+      reason: error instanceof AiFallbackError ? error.reason : "ai_error",
+      detail: error?.detail ?? "",
+    })
   );
   const rulesAnalysis = analyzeRequest(requestText, analysisOptions);
   const ai = await aiPromise;
 
   // Server log only: time and outcome, never the key or the request text.
-  console.info(`[ai] ${Date.now() - startedAt}ms ${ai.reason ?? "ok"}`);
+  console.info(
+    `[ai] ${Date.now() - startedAt}ms ${ai.reason ?? "ok"}${ai.detail ? ` (${ai.detail})` : ""}`
+  );
 
   if (ai.reason) return fallback(rulesAnalysis, ai.reason);
   const aiCandidates = ai.candidates;
