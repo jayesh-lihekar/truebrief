@@ -1,107 +1,87 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`export formats > Markdown output matches the snapshot 1`] = `
-"# Project brief: Business website
+"# PROJECT BRIEF
 
-Date: 2026-12-13  
-Version: 4
+_Prepared by TrueBrief on 13 December 2026 · Version 4 · Clarification in progress_
 
-## Requirements
+| Field | Information |
+| --- | --- |
+| Project Name | Business website |
+| Project Type | Business website |
+| Client Name | Not provided |
+| Confirmed | 31% (4 of 13) |
+| Unclear | 0% (0) |
+| Missing | 69% (9) |
+| Conflicting | 0% (0) |
 
-### Project Type
+## 1. Project overview
 
-**Business website**
-- "business website" (original request)
+4 of 13 requirements are confirmed with the client's own words. 9 still need the client's answer before work starts. Confirmed items below are safe to plan with; everything else is listed with the question to ask.
 
-### Pages and Scope
+## 2. Confirmed requirements
 
-**Home page, About page**
-- "home page" (original request)
-- "about page" (original request)
+| Requirement | Agreed detail | Client's words |
+| --- | --- | --- |
+| Project Type | Business website | “business website” |
+| Pages and Scope | Home page, About page | “home page”, “about page” |
+| Deadline | 30 June 2026 | “30 June 2026” (from a client reply) |
+| Budget | INR 50000 | “₹50,000” |
 
-### Features
+## 3. Missing information
 
-**To be confirmed**
+The client has not mentioned these yet:
 
-### Content and Assets
+- Features
+- Content and Assets
+- Design Direction
+- Technology and Hosting
+- Responsibilities
+- Definition of Done
+- Revision Policy
+- Target Audience
+- Support and Maintenance
 
-**To be confirmed**
+## 4. Questions for the client
 
-### Design Direction
+Ask these first:
 
-**To be confirmed**
+1. What conditions will determine that the project is complete? (Definition of Done · High priority)
+2. Which specific features must be included? (Features · High priority)
+3. Who will provide the content, images, and other assets? (Content and Assets · High priority)
 
-### Deadline
+Ask later, once the answers above are in:
 
-**2026-06-30**
-- "30 June 2026" (accepted reply)
+- Who will provide and manage each project resource? (Responsibilities)
+- Can you share examples or references for the desired design? (Design Direction)
+- Are there any required technologies or hosting preferences? (Technology and Hosting)
+- How many revision rounds are expected? (Revision Policy)
+- Who is the intended audience? (Target Audience)
+- Is ongoing support or maintenance required? (Support and Maintenance)
 
-### Budget
+## 5. Deliverables checklist
 
-**INR 50000**
-- "₹50,000" (original request)
+- [ ] Project Type: Business website
+- [ ] Pages and Scope: Home page, About page
+- [ ] Deadline: 30 June 2026
+- [ ] Budget: INR 50000
 
-### Technology and Hosting
+## 6. Client replies and changes
 
-**To be confirmed**
+| Requirement | Client's reply |
+| --- | --- |
+| Deadline | “The deadline is 30 June 2026.” |
 
-### Responsibilities
+- Version 3: Deadline went from Missing to Confirmed
 
-**To be confirmed**
+## Next steps
 
-### Definition of Done
+- Send the client the 3 questions under “Ask these first”.
+- Add each answer to TrueBrief as a client reply; this brief and its percentages update automatically.
+- Start work once all high-priority questions are answered.
 
-**To be confirmed**
+---
 
-### Revision Policy
-
-**To be confirmed**
-
-### Target Audience
-
-**To be confirmed**
-
-### Support and Maintenance
-
-**To be confirmed**
-
-## Deliverables checklist
-
-- [ ] Include Project Type: Business website in the agreed project scope.
-- [ ] Include Pages and Scope: Home page, About page in the agreed project scope.
-- [ ] Include Deadline: 2026-06-30 in the agreed project scope.
-- [ ] Include Budget: INR 50000 in the agreed project scope.
-
-## Resolve before starting
-
-- [ ] Resolve Features before work begins.
-- [ ] Resolve Content and Assets before work begins.
-- [ ] Resolve Design Direction before work begins.
-- [ ] Resolve Technology and Hosting before work begins.
-- [ ] Resolve Responsibilities before work begins.
-- [ ] Resolve Definition of Done before work begins.
-- [ ] Resolve Revision Policy before work begins.
-- [ ] Resolve Target Audience before work begins.
-- [ ] Resolve Support and Maintenance before work begins.
-
-## Open questions
-
-1. What conditions will determine that the project is complete? (Definition of Done)
-2. Which specific features must be included? (Features)
-3. Who will provide the content, images, and other assets? (Content and Assets)
-4. Who will provide and manage each project resource? (Responsibilities)
-5. Can you share examples or references for the desired design? (Design Direction)
-6. Are there any required technologies or hosting preferences? (Technology and Hosting)
-7. How many revision rounds are expected? (Revision Policy)
-8. Who is the intended audience? (Target Audience)
-9. Is ongoing support or maintenance required? (Support and Maintenance)
-
-## Accepted client replies
-
-- Deadline: "The deadline is 30 June 2026."
-
-## Change history
-
-- Version 3: Deadline missing → confirmed (added)
+_Generated by TrueBrief. Confirmed items quote the client word for word; nothing is assumed._
 "
 `;

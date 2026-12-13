@@ -1,59 +1,115 @@
-// Word (.docx) export with the docx package. Returns a docx Document;
-// pack it with Packer.toBlob (browser) or Packer.toBuffer (Node).
+// Word (.docx) export: draws the universal report blocks (see report.js).
+// Returns a docx Document; pack it with Packer.toBlob (browser) or
+// Packer.toBuffer (Node).
 
-import { Document, HeadingLevel, Paragraph, TextRun } from "docx";
+import {
+  AlignmentType,
+  BorderStyle,
+  Document,
+  HeadingLevel,
+  Paragraph,
+  ShadingType,
+  Table,
+  TableCell,
+  TableRow,
+  TextRun,
+  WidthType,
+} from "docx";
+import { buildReportBlocks } from "./report.js";
 
-const QUOTE_SOURCE = { original: "original request", reply: "accepted reply" };
+const BRAND = "1E4D3B";
+const BORDER = { style: BorderStyle.SINGLE, size: 4, color: "C9CFCB" };
+const TABLE_WIDTH = 9360; // twips: 6.5 inches of text width
 
-function heading(text, level) {
-  return new Paragraph({ text, heading: level });
+function cell(text, { header = false, width, shade } = {}) {
+  return new TableCell({
+    width: { size: width, type: WidthType.DXA },
+    shading: header
+      ? { type: ShadingType.CLEAR, fill: BRAND, color: "auto" }
+      : shade
+        ? { type: ShadingType.CLEAR, fill: "F3F5F2", color: "auto" }
+        : undefined,
+    margins: { top: 80, bottom: 80, left: 120, right: 120 },
+    children: [
+      new Paragraph({
+        children: [new TextRun({ text: String(text ?? ""), bold: header, color: header ? "FFFFFF" : undefined, size: 20 })],
+      }),
+    ],
+  });
 }
 
-function bullet(text) {
-  return new Paragraph({ text, bullet: { level: 0 } });
+function table(block) {
+  const widths = block.widths.map((fraction) => Math.round(TABLE_WIDTH * fraction));
+  const rows = [
+    new TableRow({ tableHeader: true, children: block.columns.map((text, i) => cell(text, { header: true, width: widths[i] })) }),
+    ...block.rows.map(
+      (row, r) => new TableRow({ children: row.map((text, i) => cell(text, { width: widths[i], shade: r % 2 === 1 })) })
+    ),
+  ];
+  return new Table({
+    width: { size: TABLE_WIDTH, type: WidthType.DXA },
+    columnWidths: widths,
+    borders: { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER, insideHorizontal: BORDER, insideVertical: BORDER },
+    rows,
+  });
 }
 
 export function exportToDocx(model) {
-  const children = [
-    heading(model.title, HeadingLevel.TITLE),
-    new Paragraph(`Date: ${model.date} · Version ${model.version}`),
-    heading("Requirements", HeadingLevel.HEADING_1),
-  ];
-
-  for (const field of model.fields) {
-    children.push(heading(field.label, HeadingLevel.HEADING_2));
-    children.push(new Paragraph({ children: [new TextRun({ text: field.display, bold: true })] }));
-    for (const quote of field.quotes) {
-      children.push(bullet(`“${quote.text}” (${QUOTE_SOURCE[quote.sourceType] ?? "source"})`));
+  const children = [];
+  for (const block of buildReportBlocks(model)) {
+    switch (block.type) {
+      case "title":
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            spacing: { after: 80 },
+            children: [new TextRun({ text: block.text, bold: true, size: 40, color: BRAND })],
+          })
+        );
+        break;
+      case "subtitle":
+        children.push(new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: block.text, italics: true, color: "5F6B66", size: 19 })] }));
+        break;
+      case "heading":
+        children.push(
+          new Paragraph({
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 320, after: 120 },
+            children: [new TextRun({ text: block.text, bold: true, color: BRAND, size: 26 })],
+          })
+        );
+        break;
+      case "paragraph":
+        children.push(new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: block.text, size: 21 })] }));
+        break;
+      case "note":
+        children.push(new Paragraph({ spacing: { before: 360 }, children: [new TextRun({ text: block.text, italics: true, color: "5F6B66", size: 18 })] }));
+        break;
+      case "table":
+        children.push(table(block), new Paragraph({ spacing: { after: 120 }, children: [] }));
+        break;
+      case "bullets":
+        for (const item of block.items) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: item, size: 21 })] }));
+        break;
+      case "numbered":
+        block.items.forEach((item, index) =>
+          children.push(new Paragraph({ indent: { left: 360 }, children: [new TextRun({ text: `${index + 1}. ${item}`, size: 21 })] }))
+        );
+        break;
+      case "checklist":
+        for (const item of block.items) {
+          children.push(new Paragraph({ indent: { left: 360 }, children: [new TextRun({ text: `${item.checked ? "☑" : "☐"} ${item.text}`, size: 21 })] }));
+        }
+        break;
+      default:
+        break;
     }
   }
 
-  children.push(heading("Deliverables checklist", HeadingLevel.HEADING_1));
-  const deliverables = model.checklist.filter((item) => item.group === "deliverable");
-  if (deliverables.length === 0) children.push(new Paragraph("No confirmed deliverables yet."));
-  for (const item of deliverables) children.push(bullet(`${item.checked ? "☑" : "☐"} ${item.text}`));
-
-  const blockers = model.checklist.filter((item) => item.group !== "deliverable");
-  if (blockers.length > 0) {
-    children.push(heading("Resolve before starting", HeadingLevel.HEADING_1));
-    for (const item of blockers) children.push(bullet(item.text));
-  }
-
-  children.push(heading("Open questions", HeadingLevel.HEADING_1));
-  if (model.openQuestions.length === 0) children.push(new Paragraph("No open questions."));
-  model.openQuestions.forEach((question, index) =>
-    children.push(new Paragraph(`${index + 1}. ${question.text} (${question.field})`))
-  );
-
-  children.push(heading("Accepted client replies", HeadingLevel.HEADING_1));
-  if (model.acceptedReplies.length === 0) children.push(new Paragraph("No accepted replies."));
-  for (const reply of model.acceptedReplies) children.push(bullet(`${reply.field}: “${reply.text}”`));
-
-  children.push(heading("Change history", HeadingLevel.HEADING_1));
-  if (model.changeHistory.length === 0) children.push(new Paragraph("No changes yet."));
-  for (const change of model.changeHistory) {
-    children.push(bullet(`Version ${change.version}: ${change.field} ${change.from ?? "-"} → ${change.to ?? "-"} (${change.changeType})`));
-  }
-
-  return new Document({ creator: "TrueBrief", title: model.title, sections: [{ children }] });
+  return new Document({
+    creator: "TrueBrief",
+    title: `${model.reportTitle ?? "PROJECT BRIEF"} – ${model.projectName ?? ""}`,
+    styles: { default: { document: { run: { font: "Calibri" } } } },
+    sections: [{ properties: { page: { margin: { top: 1080, bottom: 1080, left: 1440, right: 1440 } } }, children }],
+  });
 }

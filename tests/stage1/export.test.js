@@ -138,7 +138,7 @@ describe("export formats", () => {
   it("Markdown keeps non-ASCII text", () => {
     const markdown = exportToMarkdown(buildExportModel(briefState, { date: DATE }));
     expect(markdown).toContain("₹50,000");
-    expect(markdown).toContain(TO_BE_CONFIRMED);
+    expect(markdown).toContain("Missing information");
   });
 
   it("builds a Word document", async () => {

@@ -6,9 +6,9 @@
 
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { buildReportBlocks } from "./report.js";
 
 const PAGE = { width: 595.28, height: 841.89, margin: 50 };
-const QUOTE_SOURCE = { original: "original request", reply: "accepted reply" };
 
 function wrap(text, font, size, maxWidth) {
   const lines = [];
@@ -41,68 +41,123 @@ export async function exportToPdf(model, fonts) {
 
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  pdf.setTitle(model.title);
+  pdf.setTitle(`${model.reportTitle ?? "PROJECT BRIEF"} – ${model.projectName ?? ""}`);
   pdf.setCreator("TrueBrief");
 
+  // Full fonts: pdf-lib's subsetting drops most Noto Sans glyphs.
   const regular = await pdf.embedFont(fonts.regular, { subset: false });
   const bold = fonts.bold ? await pdf.embedFont(fonts.bold, { subset: false }) : regular;
 
-  let page = pdf.addPage([PAGE.width, PAGE.height]);
-  let y = PAGE.height - PAGE.margin;
+  const BRAND = rgb(0.118, 0.302, 0.231);
+  const INK = rgb(0.1, 0.1, 0.1);
+  const MUTED = rgb(0.37, 0.42, 0.4);
+  const LINE = rgb(0.79, 0.81, 0.8);
+  const SHADE = rgb(0.953, 0.961, 0.949);
   const maxWidth = PAGE.width - PAGE.margin * 2;
 
-  function write(text, { size = 10.5, font = regular, indent = 0, gap = 4, color = rgb(0.1, 0.1, 0.1) } = {}) {
+  let page = pdf.addPage([PAGE.width, PAGE.height]);
+  let y = PAGE.height - PAGE.margin;
+
+  function newPage() {
+    page = pdf.addPage([PAGE.width, PAGE.height]);
+    y = PAGE.height - PAGE.margin;
+  }
+
+  function ensure(height) {
+    if (y - height < PAGE.margin) newPage();
+  }
+
+  function write(text, { size = 10.5, font = regular, indent = 0, gap = 4, color = INK } = {}) {
     for (const line of wrap(text, font, size, maxWidth - indent)) {
-      if (y - size < PAGE.margin) {
-        page = pdf.addPage([PAGE.width, PAGE.height]);
-        y = PAGE.height - PAGE.margin;
-      }
+      ensure(size + 3);
       page.drawText(line, { x: PAGE.margin + indent, y: y - size, size, font, color });
       y -= size + 3;
     }
     y -= gap;
   }
 
-  write(model.title, { size: 18, font: bold, gap: 6 });
-  write(`Date: ${model.date} · Version ${model.version}`, { size: 9.5, gap: 12 });
+  function drawTable(block) {
+    const size = 9.5;
+    const pad = 5;
+    const lineHeight = size + 3;
+    const widths = block.widths.map((fraction) => fraction * maxWidth);
 
-  write("Requirements", { size: 14, font: bold, gap: 6 });
-  for (const field of model.fields) {
-    write(field.label, { size: 11.5, font: bold, gap: 1 });
-    write(field.display, { gap: 2 });
-    for (const quote of field.quotes) {
-      write(`“${quote.text}” (${QUOTE_SOURCE[quote.sourceType] ?? "source"})`, {
-        size: 9.5, indent: 12, gap: 1, color: rgb(0.3, 0.3, 0.3),
-      });
+    function rowLayout(cells, font) {
+      const wrapped = cells.map((text, i) => wrap(String(text ?? ""), font, size, widths[i] - pad * 2));
+      const height = Math.max(...wrapped.map((lines) => lines.length)) * lineHeight + pad * 2;
+      return { wrapped, height };
     }
-    y -= 4;
+
+    function drawRow(cells, { header = false, shade = false } = {}) {
+      const font = header ? bold : regular;
+      const { wrapped, height } = rowLayout(cells, font);
+      if (y - height < PAGE.margin) {
+        newPage();
+        if (!header) drawRow(block.columns, { header: true });
+      }
+      let x = PAGE.margin;
+      wrapped.forEach((lines, i) => {
+        page.drawRectangle({
+          x, y: y - height, width: widths[i], height,
+          color: header ? BRAND : shade ? SHADE : undefined,
+          borderColor: LINE, borderWidth: 0.6,
+        });
+        lines.forEach((line, l) => {
+          page.drawText(line, {
+            x: x + pad,
+            y: y - pad - size - l * lineHeight + 1,
+            size, font,
+            color: header ? rgb(1, 1, 1) : INK,
+          });
+        });
+        x += widths[i];
+      });
+      y -= height;
+    }
+
+    drawRow(block.columns, { header: true });
+    block.rows.forEach((row, r) => drawRow(row, { shade: r % 2 === 1 }));
+    y -= 10;
   }
 
-  write("Deliverables checklist", { size: 14, font: bold, gap: 6 });
-  const deliverables = model.checklist.filter((item) => item.group === "deliverable");
-  if (deliverables.length === 0) write("No confirmed deliverables yet.");
-  for (const item of deliverables) write(`${item.checked ? "[x]" : "[ ]"} ${item.text}`, { indent: 8 });
-
-  const blockers = model.checklist.filter((item) => item.group !== "deliverable");
-  if (blockers.length > 0) {
-    write("Resolve before starting", { size: 14, font: bold, gap: 6 });
-    for (const item of blockers) write(`• ${item.text}`, { indent: 8 });
-  }
-
-  write("Open questions", { size: 14, font: bold, gap: 6 });
-  if (model.openQuestions.length === 0) write("No open questions.");
-  model.openQuestions.forEach((question, index) =>
-    write(`${index + 1}. ${question.text} (${question.field})`, { indent: 8 })
-  );
-
-  write("Accepted client replies", { size: 14, font: bold, gap: 6 });
-  if (model.acceptedReplies.length === 0) write("No accepted replies.");
-  for (const reply of model.acceptedReplies) write(`• ${reply.field}: “${reply.text}”`, { indent: 8 });
-
-  write("Change history", { size: 14, font: bold, gap: 6 });
-  if (model.changeHistory.length === 0) write("No changes yet.");
-  for (const change of model.changeHistory) {
-    write(`• Version ${change.version}: ${change.field} ${change.from ?? "-"} → ${change.to ?? "-"} (${change.changeType})`, { indent: 8 });
+  for (const block of buildReportBlocks(model)) {
+    switch (block.type) {
+      case "title":
+        write(block.text, { size: 22, font: bold, color: BRAND, gap: 2 });
+        break;
+      case "subtitle":
+        write(block.text, { size: 9.5, color: MUTED, gap: 12 });
+        break;
+      case "heading":
+        ensure(60);
+        y -= 8;
+        write(block.text, { size: 13.5, font: bold, color: BRAND, gap: 5 });
+        break;
+      case "paragraph":
+        write(block.text, { gap: 5 });
+        break;
+      case "note":
+        y -= 14;
+        write(block.text, { size: 8.5, color: MUTED });
+        break;
+      case "table":
+        drawTable(block);
+        break;
+      case "bullets":
+        for (const item of block.items) write(`•  ${item}`, { indent: 8, gap: 2 });
+        y -= 4;
+        break;
+      case "numbered":
+        block.items.forEach((item, index) => write(`${index + 1}.  ${item}`, { indent: 8, gap: 2 }));
+        y -= 4;
+        break;
+      case "checklist":
+        for (const item of block.items) write(`${item.checked ? "[x]" : "[  ]"}  ${item.text}`, { indent: 8, gap: 2 });
+        y -= 4;
+        break;
+      default:
+        break;
+    }
   }
 
   return pdf.save();

@@ -34,9 +34,14 @@ function toQuote(evidence, sourceMap) {
 }
 
 function exportField(definition, item, sourceMap) {
-  const base = { fieldId: definition.id, label: definition.label };
+  const base = {
+    fieldId: definition.id,
+    label: definition.label,
+    analysisLabel: item?.label ?? "missing",
+    notes: item?.notes ?? [],
+  };
 
-  if (!item) return { ...base, status: "to_be_confirmed", display: TO_BE_CONFIRMED, value: null, quotes: [] };
+  if (!item) return { ...base, analysisLabel: "missing", notes: [], status: "to_be_confirmed", display: TO_BE_CONFIRMED, value: null, quotes: [] };
 
   const evidence = item.evidence ?? [];
   const allVerified = evidence.length > 0 && evidence.every((entry) => quoteIsVerified(entry, sourceMap));
@@ -61,7 +66,31 @@ function exportField(definition, item, sourceMap) {
     };
   }
 
-  return { ...base, status: "to_be_confirmed", display: TO_BE_CONFIRMED, value: null, quotes: [] };
+  // Unclear: keep the verified quotes so the report can show what the
+  // client actually said, but never a confirmed value.
+  const verifiedQuotes = evidence
+    .filter((entry) => quoteIsVerified(entry, sourceMap))
+    .map((entry) => toQuote(entry, sourceMap));
+  return { ...base, status: "to_be_confirmed", display: TO_BE_CONFIRMED, value: null, quotes: verifiedQuotes };
+}
+
+// Whole-number percentages that always add up to 100 (largest remainder).
+export function computePercentages(counts) {
+  const keys = ["confirmed", "unclear", "missing", "conflicting"];
+  const total = keys.reduce((sum, key) => sum + (counts?.[key] ?? 0), 0);
+  if (total === 0) return { confirmed: 0, unclear: 0, missing: 0, conflicting: 0 };
+  const raw = keys.map((key) => ((counts[key] ?? 0) * 100) / total);
+  const floors = raw.map(Math.floor);
+  let left = 100 - floors.reduce((a, b) => a + b, 0);
+  const order = raw
+    .map((value, index) => ({ index, rest: value - floors[index] }))
+    .sort((a, b) => b.rest - a.rest || a.index - b.index);
+  for (const { index } of order) {
+    if (left <= 0) break;
+    floors[index] += 1;
+    left -= 1;
+  }
+  return Object.fromEntries(keys.map((key, index) => [key, floors[index]]));
 }
 
 /**
@@ -87,9 +116,28 @@ export function buildExportModel(briefState, options = {}) {
 
   const labelOf = new Map(FIELD_DEFINITIONS.map((field) => [field.id, field.label]));
 
+  const counts = {
+    confirmed: fields.filter((field) => field.status === "confirmed").length,
+    unclear: fields.filter((field) => field.status !== "confirmed" && field.analysisLabel === "unclear").length,
+    missing: fields.filter((field) => field.status !== "confirmed" && field.analysisLabel === "missing").length,
+    conflicting: fields.filter((field) => field.status === "conflicting").length,
+  };
+  // A field the analysis called Confirmed but whose quote failed
+  // verification is shown as Unclear: it still needs the client.
+  counts.unclear += fields.length - (counts.confirmed + counts.unclear + counts.missing + counts.conflicting);
+
+  const projectTypeValue = projectType?.status === "confirmed" ? projectType.value : null;
+
   return {
     title,
-    project: projectType?.status === "confirmed" ? projectType.value : "",
+    reportTitle: "PROJECT BRIEF",
+    projectName: analysis.projectName || projectTypeValue || "Untitled project",
+    projectType: projectTypeValue || "To be confirmed",
+    clientName: analysis.clientName || "Not provided",
+    counts,
+    percentages: computePercentages(counts),
+    isComplete: counts.confirmed === fields.length,
+    project: analysis.projectName || (projectType?.status === "confirmed" ? projectType.value : ""),
     date,
     version: analysis.version,
     fields,
