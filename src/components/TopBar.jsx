@@ -41,7 +41,7 @@ export default function TopBar({
   }, [menuOpen]);
 
   return (
-    <header className="tb-enter-topbar w-full border-b border-[var(--tb-border)] bg-[var(--tb-header)]">
+    <header className="tb-enter-topbar relative z-40 w-full border-b border-[var(--tb-border)] bg-[var(--tb-header)]">
       <div className="mx-auto flex h-[58px] max-w-[1440px] items-center justify-between gap-4 px-5">
         <div className="flex min-w-0 items-center gap-3.5">
           <div className="group flex shrink-0 items-center gap-2.5">
