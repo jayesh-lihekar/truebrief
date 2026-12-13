@@ -224,6 +224,9 @@ export const AnalysisResultSchema = z.object({
   aiRejected: z.number().int().nonnegative().default(0),
   fallbackReason: z.enum(AI_FALLBACK_REASONS).nullable().default(null),
 
+  projectName: z.string().max(120).nullable().default(null),
+  clientName: z.string().max(120).nullable().default(null),
+
   warnings: z.array(z.string().max(500)).default([]),
 }).superRefine((result, context) => {
   const fieldIds = result.items.map((item) => item.fieldId);

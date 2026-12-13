@@ -24,6 +24,8 @@ const TABS = [
   { id: "questions", label: "Questions", Icon: HelpCircleIcon },
 ];
 
+const FIRST_QUESTIONS = 3;
+
 const PRIORITY_BADGES = {
   high: "bg-[var(--tb-missing-bg)] text-[var(--tb-missing-ink)] border-[var(--tb-missing-border)]",
   medium:
@@ -250,6 +252,7 @@ export default function OutputTabs({
   const [draftBrief, setDraftBrief] = useState("");
   const [copiedBrief, setCopiedBrief] = useState(false);
   const [copiedQuestions, setCopiedQuestions] = useState(false);
+  const [showAllQuestions, setShowAllQuestions] = useState(false);
   const [openAccordions, setOpenAccordions] = useState({
     confirmed: false,
     unclear: false,
@@ -368,6 +371,7 @@ export default function OutputTabs({
   async function handleCopyQuestions() {
     if (!analysis.questions?.length) return;
     const text = analysis.questions
+      .slice(0, showAllQuestions ? undefined : FIRST_QUESTIONS)
       .map((q, idx) => `${idx + 1}. ${q.text}`)
       .join("\n");
     try {
@@ -808,7 +812,7 @@ export default function OutputTabs({
                   Clarification Questions
                 </h2>
                 <p className="mt-1 text-[13px] text-[var(--tb-ink-secondary)]">
-                  Prioritized questions to send the client for missing, unclear, or conflicting details.
+                  Send the {Math.min(FIRST_QUESTIONS, analysis.questions?.length ?? 0) || ""} most important questions first so the client is not overwhelmed. Re-analyse after they reply.
                 </p>
               </div>
 
@@ -826,7 +830,7 @@ export default function OutputTabs({
                 ) : (
                   <>
                     <CopyIcon className="h-3.5 w-3.5 text-[var(--tb-ink-secondary)]" />
-                    <span>Copy Questions</span>
+                    <span>{showAllQuestions ? "Copy All Questions" : "Copy Top Questions"}</span>
                   </>
                 )}
               </button>
@@ -838,7 +842,9 @@ export default function OutputTabs({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {analysis.questions.map((question, idx) => {
+                {analysis.questions
+                  .slice(0, showAllQuestions ? undefined : FIRST_QUESTIONS)
+                  .map((question, idx) => {
                   const def = getFieldDefinition(question.fieldId);
                   const isSelected = selectedQuestionId === question.questionId;
                   return (
@@ -878,6 +884,18 @@ export default function OutputTabs({
                     </button>
                   );
                 })}
+                {analysis.questions.length > FIRST_QUESTIONS ? (
+                  <button
+                    type="button"
+                    aria-expanded={showAllQuestions}
+                    onClick={() => setShowAllQuestions((value) => !value)}
+                    className="tb-btn-press w-full cursor-pointer rounded-[10px] border border-dashed border-[var(--tb-border-strong)] px-3 py-2 text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:bg-[var(--tb-surface-muted)]"
+                  >
+                    {showAllQuestions
+                      ? "Show only the top questions"
+                      : `Show ${analysis.questions.length - FIRST_QUESTIONS} more question(s) for later`}
+                  </button>
+                ) : null}
               </div>
             )}
 

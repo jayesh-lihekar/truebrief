@@ -270,7 +270,7 @@ function getActorLabel(actor) {
     normalized === "our team" ||
     normalized === "requester"
   ) {
-    return "Requester";
+    return "Client";
   }
 
   return null;

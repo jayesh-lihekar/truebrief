@@ -66,7 +66,7 @@ describe("TrueBrief Responsibilities Detector", () => {
     );
 
     expect(result).toHaveLength(1);
-    expect(result[0].proposedValue).toBe("Requester provides images");
+    expect(result[0].proposedValue).toBe("Client provides images");
   });
 
   it("detects first-person requester responsibility", () => {
@@ -75,7 +75,7 @@ describe("TrueBrief Responsibilities Detector", () => {
     );
 
     expect(result).toHaveLength(1);
-    expect(result[0].proposedValue).toBe("Requester provides logo");
+    expect(result[0].proposedValue).toBe("Client provides logo");
   });
 
   it("detects responsible for phrasing", () => {

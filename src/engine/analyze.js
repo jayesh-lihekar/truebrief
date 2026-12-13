@@ -11,6 +11,7 @@ import { generateQuestions } from "./generate/questions.js";
 
 import { AnalysisResultSchema } from "../shared/schemas.js";
 import { getAllFieldIds } from "./data/fields.js";
+import { detectProjectIdentity } from "./identity.js";
 
 function createId(prefix) {
   return `${prefix}-${randomUUID()}`;
@@ -86,6 +87,8 @@ export function analyzeSources(inputSources, options = {}) {
     projectBrief: generateProjectBrief(items),
     checklist: generateChecklist(items),
     questions: generateQuestions(items),
+
+    ...detectProjectIdentity(sources),
 
     rejectedCandidateCount: verification.rejectedCount,
     processingMode: "rules_only",

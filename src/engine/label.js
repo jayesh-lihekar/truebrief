@@ -9,6 +9,19 @@ import {
   getFieldDefinition,
 } from "./data/fields.js";
 
+// "Client provides logo" already says "Logo": drop the plain duplicate.
+function dedupeMultiValues(values) {
+  const lower = values.map((value) => String(value).toLowerCase());
+  return values.filter((value, index) => {
+    const plain = lower[index];
+    if (lower.indexOf(plain) !== index) return false;
+    return !lower.some(
+      (other, otherIndex) =>
+        otherIndex !== index && other !== plain && other.endsWith(` provides ${plain}`)
+    );
+  });
+}
+
 function normalizeValue(value) {
   return String(value)
     .normalize("NFKC")
@@ -87,8 +100,7 @@ function classifyField(entries, fieldId) {
 
     const groups = [...distinctValues.values()];
 
-    value = groups
-      .map((group) => group[0].candidate.proposedValue)
+    value = dedupeMultiValues(groups.map((group) => group[0].candidate.proposedValue))
       .join(", ")
       .slice(0, 1000);
     evidence = groups.flat().map((entry) => entry.evidence);

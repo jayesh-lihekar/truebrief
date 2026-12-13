@@ -216,6 +216,58 @@ const LIST_PAGE_NAMES = Object.freeze({
 const PAGE_LIST_INTRO_REGEX =
   /\bpages?\s*(?::|\s(?:include|includes|including|are|needed\s*:))\s*/g;
 
+// "Home, Classes, About and Contact pages": a list that ends with "pages".
+const PAGE_LIST_SUFFIX_REGEX = /\s+pages\b/g;
+const LIST_LEAD_IN_REGEX =
+  /(?:\b(?:with|need|needs|want|wants|require|requires|including|include|includes|have|has|make|build|create|add|design|and\s+the|the)|^|[.!?;:\n])\s*/g;
+const UNKNOWN_NAME_STOPWORDS = new Set([
+  "a", "an", "the", "some", "few", "many", "more", "other", "all", "main",
+  "simple", "basic", "new", "web", "website", "landing", "static", "extra",
+  "several", "multiple", "two", "three", "four", "five", "six", "ten",
+]);
+
+// Splits a list such as "home, classes, about and contact" into names with
+// exact offsets. Known names map to their canonical value. An unknown
+// one- or two-word name (for example "classes") is kept only when the same
+// list also has a known page name, so random words never become pages.
+function parsePageList(text, listStart, listText) {
+  const parts = [];
+  const itemRegex = /[^,&]+/g;
+  for (const part of listText.matchAll(itemRegex)) {
+    // A part may still hold "about and contact".
+    let localOffset = 0;
+    for (const piece of part[0].split(/\band\b/)) {
+      const leading = piece.match(/^\s*/)[0].length;
+      const name = piece.trim().replace(/\s+/g, " ");
+      if (name) {
+        const start = listStart + part.index + localOffset + leading;
+        parts.push({ name, start, end: start + piece.trim().length });
+      }
+      localOffset += piece.length + 3;
+    }
+  }
+
+  const known = parts.filter((part) => LIST_PAGE_NAMES[part.name]);
+  if (known.length === 0) return [];
+
+  const found = [];
+  for (const part of parts) {
+    let canonical = LIST_PAGE_NAMES[part.name];
+    if (!canonical) {
+      const words = part.name.split(" ");
+      const plausible =
+        words.length <= 2 &&
+        words.every((word) => /^[a-z][a-z-]{1,20}$/.test(word)) &&
+        !words.some((word) => UNKNOWN_NAME_STOPWORDS.has(word));
+      if (!plausible) continue;
+      canonical = `${words.map((word) => word[0].toUpperCase() + word.slice(1)).join(" ")} page`;
+    }
+    if (text.slice(part.start, part.end) !== text.slice(part.start, part.end).trim()) continue;
+    found.push({ start: part.start, end: part.end, proposedValue: canonical, kind: "concrete" });
+  }
+  return found;
+}
+
 function findPageListMatches(text) {
   const found = [];
 
@@ -224,35 +276,18 @@ function findPageListMatches(text) {
     const rest = text.slice(listStart);
     const stop = rest.search(/[.!?;\n]/);
     const list = stop === -1 ? rest : rest.slice(0, stop);
+    found.push(...parsePageList(text, listStart, list));
+  }
 
-    // Split on commas and "and"; keep exact offsets of each name.
-    const itemRegex = /[^,]+/g;
-
-    for (const part of list.matchAll(itemRegex)) {
-      let item = part[0];
-      let offset = part.index;
-
-      const andPrefix = item.match(/^\s*(?:and|&)\s+/);
-      if (andPrefix) {
-        offset += andPrefix[0].length;
-        item = item.slice(andPrefix[0].length);
-      }
-
-      const leading = item.match(/^\s*/)[0].length;
-      const name = item.trim();
-      const canonical = LIST_PAGE_NAMES[name.replace(/\s+/g, " ")];
-
-      if (!canonical) continue;
-
-      const start = listStart + offset + leading;
-
-      found.push({
-        start,
-        end: start + name.length,
-        proposedValue: canonical,
-        kind: "concrete",
-      });
+  for (const suffix of text.matchAll(PAGE_LIST_SUFFIX_REGEX)) {
+    const before = text.slice(0, suffix.index);
+    let listStart = 0;
+    for (const lead of before.matchAll(LIST_LEAD_IN_REGEX)) {
+      listStart = lead.index + lead[0].length;
     }
+    const list = before.slice(listStart);
+    if (!/[,&]|\band\b/.test(list)) continue;
+    found.push(...parsePageList(text, listStart, list));
   }
 
   return found;
