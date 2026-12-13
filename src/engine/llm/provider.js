@@ -10,6 +10,22 @@ import { AiResponseSchema } from "../../shared/schemas.js";
 import { getFieldLabel } from "../data/domains.js";
 import { FIELD_DEFINITIONS } from "../data/fields.js";
 import { createGeminiClient, DEFAULT_GEMINI_MODEL } from "./gemini.js";
+import { createGroqClient, DEFAULT_GROQ_MODEL } from "./groq.js";
+
+const clean = (value) => (typeof value === "string" ? value.trim() : "");
+
+// Which AI service to use. AI_PROVIDER ("groq" or "gemini") decides; without
+// it, Groq is used when GROQ_API_KEY is set, otherwise Gemini.
+export function resolveProvider(env = process.env) {
+  const wanted = clean(env?.AI_PROVIDER).toLowerCase();
+  const groqKey = clean(env?.GROQ_API_KEY);
+  const geminiKey = clean(env?.GEMINI_API_KEY);
+  const useGroq = wanted === "groq" || (wanted !== "gemini" && Boolean(groqKey));
+
+  return useGroq
+    ? { name: "groq", apiKey: groqKey, model: clean(env?.GROQ_MODEL) || DEFAULT_GROQ_MODEL }
+    : { name: "gemini", apiKey: geminiKey, model: clean(env?.GEMINI_MODEL) || DEFAULT_GEMINI_MODEL };
+}
 
 // Netlify synchronous functions must answer well inside their time limit.
 export const DEFAULT_AI_TIMEOUT_MS = 9000;
@@ -98,7 +114,8 @@ function classifyError(error, signal) {
  * Ask the AI for candidates.
  *
  * options:
- *   env       - environment (GEMINI_API_KEY, GEMINI_MODEL); defaults to process.env
+ *   env       - environment (AI_PROVIDER, GROQ_API_KEY, GROQ_MODEL, GEMINI_API_KEY,
+ *               GEMINI_MODEL, AI_TIMEOUT_MS); defaults to process.env
  *   client    - injected client for tests; defaults to the Gemini client
  *   timeoutMs - abort after this many milliseconds
  *
@@ -106,14 +123,18 @@ function classifyError(error, signal) {
  */
 export async function requestAiCandidates(requestText, options = {}) {
   const env = options.env ?? process.env;
-  const apiKey = env.GEMINI_API_KEY;
+  const provider = resolveProvider(env);
 
-  if (!apiKey || !String(apiKey).trim()) {
+  if (!provider.apiKey) {
     throw new AiFallbackError("missing_key");
   }
 
-  const client = options.client ?? createGeminiClient(apiKey);
-  const model = env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const client =
+    options.client ??
+    (provider.name === "groq"
+      ? createGroqClient(provider.apiKey)
+      : createGeminiClient(provider.apiKey));
+  const model = provider.model;
   const timeoutMs = options.timeoutMs ?? resolveTimeoutMs(env);
 
   const controller = new AbortController();
@@ -128,7 +149,7 @@ export async function requestAiCandidates(requestText, options = {}) {
     const message = describeAiError({ message: attempt.message ?? "" });
     attempts.push(`${attempt.name} ${attempt.status} ${attempt.ms}ms`);
     // Server log only: never the key or the request text.
-    console.info(`[ai] ${model} ${attempt.name}: ${attempt.status} ${attempt.ms}ms${message ? ` ${message}` : ""}`);
+    console.info(`[ai] ${provider.name} ${model} ${attempt.name}: ${attempt.status} ${attempt.ms}ms${message ? ` ${message}` : ""}`);
   };
 
   try {
@@ -149,7 +170,7 @@ export async function requestAiCandidates(requestText, options = {}) {
     ]);
   } catch (error) {
     const failure = new AiFallbackError(classifyError(error, controller.signal));
-    failure.detail = [model, ...attempts, describeAiError(error)]
+    failure.detail = [`${provider.name} ${model}`, ...attempts, describeAiError(error)]
       .filter(Boolean)
       .join("; ")
       .slice(0, 240);

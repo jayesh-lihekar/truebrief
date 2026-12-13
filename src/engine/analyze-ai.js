@@ -6,11 +6,11 @@
 
 import { analyzeRequest } from "./analyze.js";
 import { mergeAiCandidates } from "./ai-merge.js";
-import { requestAiCandidates, AiFallbackError } from "./llm/provider.js";
+import { requestAiCandidates, AiFallbackError, resolveProvider } from "./llm/provider.js";
 import { AnalysisResultSchema } from "../shared/schemas.js";
 
 export function isAiConfigured(env = process.env) {
-  return Boolean(env.GEMINI_API_KEY && String(env.GEMINI_API_KEY).trim());
+  return Boolean(resolveProvider(env).apiKey);
 }
 
 function fallback(rulesAnalysis, reason, detail = null) {

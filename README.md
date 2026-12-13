@@ -64,6 +64,10 @@ The key is read only on the server. Do not give it a `NEXT_PUBLIC_` prefix.
 |---|---|---|
 | `GEMINI_API_KEY` | No | Enables AI assist. Empty means rules-only. Server only. |
 | `GEMINI_MODEL` | No | Gemini model name. Defaults to `gemini-3.8-flash`. |
+| `GROQ_API_KEY` | No | Uses Groq instead of Gemini for AI assist. Server only. |
+| `GROQ_MODEL` | No | Groq model name. Defaults to `llama-3.3-70b-versatile`. |
+| `AI_PROVIDER` | No | `groq` or `gemini` to choose when both keys are set. |
+| `AI_TIMEOUT_MS` | No | AI time limit in ms (2000-60000). Default 9000, which fits Netlify. |
 
 ## Deploying to Netlify
 
