@@ -100,7 +100,9 @@ const SUPPORT_REGEX = new RegExp(
   `${NUMBER_WORDS}\\s*(?:days?|weeks?|months?|years?)|` +
   `(?:monthly|weekly|quarterly|annual|yearly)\\s+(?:website\\s+)?maintenance|` +
   `(?:post[- ]launch|ongoing|technical)\\s+support|` +
-  `support\\s+and\\s+maintenance|maintenance|bug\\s+fixes|support)\\b`,
+  `support\\s+(?:after|post)[- ]?launch|` +
+  // A bare "support" is not used: "must support mobile phones" is not a support plan.
+  `support\\s+and\\s+maintenance|maintenance|bug\\s+fixes)\\b`,
   "gi"
 );
 
@@ -193,7 +195,11 @@ function isLikelyAudiencePhrase(quote) {
   );
 }
 
-function collectAliasMatches(matchingText) {
+// Common English words that are only a technology when written with a
+// capital letter ("Build it with React", not "react quickly").
+const CAPITALISED_ONLY_ALIASES = new Set(["react", "angular"]);
+
+function collectAliasMatches(matchingText, originalText = matchingText) {
   const found = [];
 
   for (const definition of ALIAS_DEFINITIONS) {
@@ -202,6 +208,13 @@ function collectAliasMatches(matchingText) {
       const positions = findTermPositions(matchingText, normalizedAlias);
 
       for (const position of positions) {
+        if (
+          CAPITALISED_ONLY_ALIASES.has(normalizedAlias) &&
+          !/[A-Z]/.test(originalText[position.start])
+        ) {
+          continue;
+        }
+
         found.push({
           fieldId: definition.fieldId,
           proposedValue: definition.value,
@@ -328,7 +341,7 @@ export function detectProjectDetailsCandidates(source) {
   }
 
   const found = [
-    ...collectAliasMatches(matchingText),
+    ...collectAliasMatches(matchingText, source.text),
     ...collectRegexMatches(matchingText),
   ];
 
