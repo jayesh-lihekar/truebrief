@@ -74,7 +74,7 @@ The key is read only on the server. Do not give it a `NEXT_PUBLIC_` prefix.
 3. Under Site configuration → Environment variables, set `GEMINI_API_KEY` (optional) and `GEMINI_MODEL` (optional).
 4. Deploy. Without a key the site runs rules-only.
 
-The AI call has an 8-second timeout so it finishes well inside Netlify's function time limit; on timeout the result falls back to rules-only.
+The AI call has an 8-second timeout, well inside Netlify's synchronous function limit (60 seconds in the current Netlify docs); on timeout the result falls back to rules-only.
 
 ---
 

@@ -94,7 +94,7 @@ quotes render. All generators run in the browser.
 | | PDF same labels and quotes | › extracts PDF text and gives the same labels and quotes as a paste | Pass |
 | | DOCX same labels and quotes | › extracts DOCX text and gives the same labels and quotes as a paste | Pass |
 | | No truncation | › returns long text untruncated with its character count | Pass |
-| | Rejections | › empty file, PDF with no selectable text, corrupt PDF, corrupt DOCX, unsupported type, content not matching extension, over 2 MB, no file | Pass |
+| | Rejections | › empty file, PDF with no selectable text, password-protected PDF, corrupt PDF, corrupt DOCX, unsupported type, content not matching extension, over 2 MB, no file | Pass |
 | 3. Export | Only verified values | `export.test.js` › lists all 13 fields and only verified confirmed values | Pass |
 | | Tampered quote not exported | › never exports a value whose quote fails verification | Pass |
 | | Pending reply not exported | › does not export a pending reply as accepted or confirmed | Pass |
@@ -106,8 +106,8 @@ quotes render. All generators run in the browser.
 
 ## 4. Testing details
 
-- Unit and API tests (Vitest): **29 files, 410 tests, 410 passed, 0 failed.**
-  New in Round 3: `ai-assist` (12), `extract` (12), `export` (11),
+- Unit and API tests (Vitest): **29 files, 411 tests, 411 passed, 0 failed.**
+  New in Round 3: `ai-assist` (12), `extract` (13), `export` (11),
   `reliability` (18).
 - Reliability tests cover empty, whitespace-only and over-limit input, emoji,
   non-English text, a very long single word, HTML and script tags, a
@@ -132,8 +132,9 @@ quotes render. All generators run in the browser.
   not written yet.
 - AI assist was tested only with a mocked client; no live Gemini call was
   made during development.
-- Netlify's function time limit could not be checked from the development
-  environment; the AI timeout is 8 seconds to stay well inside it.
+- Netlify's function time limit: the current Netlify configuration docs list
+  60 seconds for synchronous functions (older forum posts mention 10 seconds).
+  The 8-second AI timeout is inside both. Verify on the deployed site.
 - No database or accounts; the server trusts the brief state the browser
   sends.
 - English-focused rules; no OCR for scanned PDFs.
