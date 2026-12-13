@@ -20,7 +20,7 @@ describe("POST /api/analyze API", () => {
   it("returns a complete 13-field analysis for a valid request", async () => {
     const request = createRequest({
       requestText:
-        "The client will provide the logo by 2026-12-08.",
+        "The client will provide the logo. Launch by 2026-12-08.",
     });
 
     const response = await POST(request);

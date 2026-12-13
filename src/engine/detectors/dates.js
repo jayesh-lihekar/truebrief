@@ -114,6 +114,20 @@ function getSentenceBounds(text, start, end) {
   return { left, right };
 }
 
+// A date in a sentence about the client sending material ("I will send the
+// logo and photos by 20 January") is when content arrives, not the project
+// deadline. Words for finishing the project keep a date as the deadline.
+const CONTENT_HANDOVER_CONTEXT =
+  /\b(?:send|sending|sent|provide|providing|share|sharing|hand\s+over|upload|supply|give\s+you)\b[^.!?\n]*\b(?:logo|logos|photos?|images?|pictures?|text|texts|content|copy|assets?|materials?|files?|videos?|footage|documents?)\b|\b(?:logo|logos|photos?|images?|pictures?|text|texts|content|copy|assets?|materials?|files?|footage|documents?)\b[^.!?\n]*\b(?:will\s+be\s+(?:sent|provided|shared|ready)|arrive)\b/i;
+const PROJECT_FINISH_CONTEXT =
+  /\b(?:deadline|launch|go(?:es)?\s+live|live|done|ready\s+to\s+launch|finish(?:ed)?|complete(?:d|ion)?|deliver\s+the\s+(?:website|project|app|site)|project\s+(?:due|end))\b/i;
+
+function isContentHandoverDate(text, start, end) {
+  const bounds = getSentenceBounds(text, start, end);
+  const sentence = text.slice(bounds.left, bounds.right);
+  return CONTENT_HANDOVER_CONTEXT.test(sentence) && !PROJECT_FINISH_CONTEXT.test(sentence);
+}
+
 function hasDeadlineContext(text, start, end) {
   const bounds = getSentenceBounds(text, start, end);
   return DEADLINE_CONTEXT.test(text.slice(bounds.left, bounds.right));
@@ -306,7 +320,9 @@ export function detectDateCandidates(source) {
     throw new Error("Matching text must preserve source length.");
   }
 
-  const matches = collectDateMatches(matchingText);
+  const matches = collectDateMatches(matchingText).filter(
+    (match) => !isContentHandoverDate(matchingText, match.start, match.end)
+  );
   const sourceHash = stableHash(source.sourceId);
 
   return matches.map((match, index) => ({

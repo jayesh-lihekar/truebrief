@@ -32,7 +32,7 @@ describe("analyzeRequest", () => {
 
   it("creates verified evidence for detected requirements", () => {
     const result = analyzeRequest(
-      "The client will provide the logo by 2026-12-08."
+      "The client will provide the logo. Launch by 2026-12-08."
     );
 
     const content = result.items.find(
