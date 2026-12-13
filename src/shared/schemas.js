@@ -18,9 +18,11 @@ import {
 
 const IdentifierSchema = z.string().min(1).max(120);
 
+// Whitespace-only text is empty too (the normaliser rejects it as well).
 const NonEmptyTextSchema = z.string()
   .min(1, "Text cannot be empty.")
-  .max(MAX_INPUT_CHARS);
+  .max(MAX_INPUT_CHARS)
+  .refine((value) => value.trim().length > 0, "Text cannot be empty.");
 
 export const FieldIdSchema = z.enum(FIELD_IDS);
 export const RequirementLabelSchema = z.enum(REQUIREMENT_LABELS);
