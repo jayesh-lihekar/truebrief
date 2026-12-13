@@ -88,10 +88,13 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
           )}
         </button>
 
+      {/* On small screens the tab row scrolls sideways; the fade on the
+          right edge shows there is more. Desktop is unchanged. */}
+      <div className="relative">
       <nav
         ref={navRef}
         aria-label="Primary navigation"
-        className="relative flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+        className="relative flex flex-row gap-1.5 overflow-x-auto pr-8 lg:flex-col lg:gap-1 lg:pr-0"
       >
         {pillStyle && (
           <span
@@ -148,6 +151,11 @@ export default function Sidebar({ activeSection, onSelectSection, savedCount = 0
           );
         })}
       </nav>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 bg-linear-to-l from-[var(--tb-canvas)] to-transparent lg:hidden"
+        />
+      </div>
       </div>
 
       <div className={`tb-enter-promo tb-card-interactive group relative hidden overflow-hidden rounded-[12px] border border-[var(--tb-forest-soft-border)] bg-[var(--tb-forest-soft)] p-3.5 lg:block ${isCollapsed ? "lg:hidden" : ""}`}>

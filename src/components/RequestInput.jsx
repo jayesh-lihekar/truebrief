@@ -102,21 +102,22 @@ export default function RequestInput({
             isDragging ? "border-[var(--tb-forest)] border-dashed" : "border-[var(--tb-border)]"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-y-1 border-b border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-3.5 py-2.5">
             <label
               htmlFor="client-request-textarea"
-              className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--tb-ink)]"
+              className="flex items-center gap-2 whitespace-nowrap text-[13.5px] font-semibold text-[var(--tb-ink)]"
             >
               <FileTextIcon className="h-4 w-4 text-[var(--tb-ink-secondary)]" />
               <span>Client Request</span>
             </label>
-            <div className="flex items-center gap-3">
+            {/* Small screens: the actions get their own row with 44px tap targets. */}
+            <div className="flex w-full flex-wrap items-center gap-x-3 sm:w-auto">
               {isComplete ? (
                 <button
                   type="button"
                   onClick={onSaveBrief}
                   disabled={busy}
-                  className="tb-btn-press inline-flex h-7 items-center gap-1 rounded-[7px] border border-[var(--tb-border-strong)] bg-[var(--tb-surface-pure)] px-2.5 text-[12px] font-medium text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)] disabled:opacity-50"
+                  className="tb-btn-press inline-flex h-11 items-center gap-1 whitespace-nowrap rounded-[7px] sm:h-7 border border-[var(--tb-border-strong)] bg-[var(--tb-surface-pure)] px-2.5 text-[12px] font-medium text-[var(--tb-ink)] hover:bg-[var(--tb-surface-muted)] disabled:opacity-50"
                 >
                   {savedNotice ? "✓ Saved" : "Save Brief"}
                 </button>
@@ -134,7 +135,7 @@ export default function RequestInput({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={busy}
-                className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
+                className="tb-btn-press min-h-11 cursor-pointer whitespace-nowrap text-[13px] font-medium text-[var(--tb-ink-secondary)] sm:min-h-0 hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {isUploading ? "Reading file..." : "Upload file"}
               </button>
@@ -145,7 +146,7 @@ export default function RequestInput({
                   onClear?.();
                 }}
                 disabled={(charCount === 0 && !hasResults) || busy}
-                className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
+                className="tb-btn-press min-h-11 cursor-pointer whitespace-nowrap text-[13px] font-medium text-[var(--tb-ink-secondary)] sm:min-h-0 hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Clear
               </button>
