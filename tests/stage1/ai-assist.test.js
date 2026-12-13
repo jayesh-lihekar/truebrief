@@ -4,7 +4,7 @@ import { analyzeRequest } from "../../src/engine/analyze.js";
 import { analyzeRequestWithAI } from "../../src/engine/analyze-ai.js";
 
 const REQUEST =
-  "We need a website for our bakery. It should have a home page and a menu. Budget is INR 50000. We will share photos later and want it live before Diwali.";
+  "We need a website for our bakery. It should have a home page and a menu. Budget is INR 50000. We will share photos later and want it live around Diwali.";
 
 function mockClient(response) {
   return {
@@ -129,7 +129,7 @@ describe("AI assist: verification and merge rules", () => {
       env: WITH_KEY,
       client: mockClient({
         candidates: [
-          { fieldId: "deadline", quote: "live before Diwali", suggestedStatus: "confirmed", note: "Festival date" },
+          { fieldId: "deadline", quote: "live around Diwali", suggestedStatus: "confirmed", note: "Festival date" },
         ],
       }),
     });
@@ -139,7 +139,7 @@ describe("AI assist: verification and merge rules", () => {
     expect(deadline.value).toBeNull();
     expect(deadline.source).toBe("ai_verified");
     const aiEvidence = deadline.evidence.find((entry) => entry.origin === "ai");
-    expect(REQUEST.slice(aiEvidence.start, aiEvidence.end)).toBe("live before Diwali");
+    expect(REQUEST.slice(aiEvidence.start, aiEvidence.end)).toBe("live around Diwali");
     expect(deadline.notes.join(" ")).toContain("AI suggestion");
     expect(result.counts.confirmed).toBe(analyzeRequest(REQUEST).counts.confirmed);
   });

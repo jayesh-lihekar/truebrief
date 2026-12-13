@@ -50,7 +50,11 @@ export const DOMAINS = Object.freeze([
     id: "website",
     label: "Website",
     projectTypeAliases: [],
-    aliases: [],
+    aliases: [
+      { fieldId: "pagesAndScope", value: "Menu", aliases: ["menu", "food menu", "restaurant menu"] },
+      { fieldId: "features", value: "Online ordering", aliases: ["online ordering", "online orders", "order online", "food ordering"] },
+      { fieldId: "features", value: "Table booking", aliases: ["table booking", "table reservation", "table reservations"] },
+    ],
     labels: {
       pagesAndScope: "Pages and Scope",
       features: "Features",
@@ -72,13 +76,16 @@ export const DOMAINS = Object.freeze([
   {
     id: "mobile_app",
     label: "Mobile app",
-    projectTypeAliases: [],
+    projectTypeAliases: [
+      { value: "Mobile application", aliases: ["android and ios app", "ios and android app", "android and ios", "ios and android", "android app", "ios app", "iphone app", "fitness app", "mobile application", "mobile app"] },
+    ],
     aliases: [
       { fieldId: "technologyAndHosting", value: "Android", aliases: ["android"] },
       { fieldId: "technologyAndHosting", value: "iOS", aliases: ["ios", "iphone"] },
       { fieldId: "technologyAndHosting", value: "Flutter", aliases: ["flutter"] },
       { fieldId: "technologyAndHosting", value: "App Store and Play Store release", aliases: ["play store", "app store"] },
       { fieldId: "features", value: "Push notifications", aliases: ["push notifications", "push notification"] },
+      { fieldId: "features", value: "Workout tracking", aliases: ["workout tracking", "fitness tracking", "activity tracking"] },
       { fieldId: "features", value: "In-app purchases", aliases: ["in-app purchases", "in app purchases"] },
       { fieldId: "features", value: "Offline mode", aliases: ["offline mode", "works offline"] },
     ],
@@ -100,11 +107,13 @@ export const DOMAINS = Object.freeze([
     id: "software",
     label: "Software development",
     projectTypeAliases: [
-      { value: "Software development", aliases: ["software development", "custom software", "crm system", "erp system", "inventory system", "management system", "chrome extension", "browser extension", "api integration", "automation script", "chatbot"] },
+      { value: "Software development", aliases: ["software development", "custom software", "crm system", "erp system", "inventory system", "management system", "chrome extension", "browser extension", "api integration", "automation script", "chatbot", "crm", "erp", "saas", "crm software", "billing software", "pos system", "inventory management"] },
     ],
     aliases: [
       { fieldId: "features", value: "User roles", aliases: ["user roles", "admin panel", "admin dashboard"] },
       { fieldId: "features", value: "Reports", aliases: ["reports", "reporting"] },
+      { fieldId: "features", value: "Lead tracking", aliases: ["lead tracking", "lead management"] },
+      { fieldId: "features", value: "Email integration", aliases: ["email integration"] },
     ],
     labels: {
       pagesAndScope: "Modules and Scope",
@@ -168,8 +177,8 @@ export const DOMAINS = Object.freeze([
     id: "graphic_design",
     label: "Graphic design",
     projectTypeAliases: [
-      { value: "Logo and brand identity", aliases: ["logo design", "design a logo", "new logo", "brand identity", "branding", "logo and business card"] },
-      { value: "Graphic design", aliases: ["graphic design", "graphic designer", "design a poster", "design a flyer", "design a brochure", "packaging design", "label design", "menu design", "social media posts", "social media creatives", "banner design", "business card design"] },
+      { value: "Logo and brand identity", aliases: ["logo design", "design a logo", "new logo", "brand identity", "branding", "logo and business card", "logo and visiting card", "need a logo", "create a logo", "make a logo", "logo for my", "logo for our"] },
+      { value: "Graphic design", aliases: ["graphic design", "graphic designer", "design a poster", "design a flyer", "design a brochure", "packaging design", "label design", "menu design", "social media posts", "social media creatives", "banner design", "business card design", "visiting card", "visiting cards"] },
       { value: "UI/UX design", aliases: ["ui/ux design", "ui design", "ux design", "figma design", "app design"] },
     ],
     aliases: [
@@ -284,7 +293,7 @@ export const DOMAINS = Object.freeze([
       { fieldId: "features", value: "Venue", aliases: ["venue"] },
       { fieldId: "features", value: "Catering", aliases: ["catering", "food and drinks"] },
       { fieldId: "features", value: "Stage setup", aliases: ["stage setup", "stage set-up", "stage"] },
-      { fieldId: "features", value: "Sound and lighting", aliases: ["sound and lighting", "sound system", "lighting"] },
+      { fieldId: "features", value: "Sound and lighting", aliases: ["sound and lighting", "sound system", "lighting", "sound"] },
       { fieldId: "features", value: "Decoration", aliases: ["decoration", "decor"] },
       { fieldId: "features", value: "Photography", aliases: ["photographer", "photography"] },
       { fieldId: "features", value: "Anchor or host", aliases: ["anchor", "emcee", "host"] },

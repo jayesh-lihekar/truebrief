@@ -60,7 +60,7 @@ describe("labelVerifiedCandidates", () => {
     expect(item.evidence).toHaveLength(1);
   });
 
-  it("classifies two distinct values from one source as unclear", () => {
+  it("classifies two distinct values from one source as conflicting", () => {
     const result = labelVerifiedCandidates([
       makeVerified("budget", "concrete", "INR 50000", "test-2"),
       makeVerified("budget", "concrete", "INR 75000", "test-3"),
@@ -68,11 +68,11 @@ describe("labelVerifiedCandidates", () => {
 
     const item = result.find((entry) => entry.fieldId === "budget");
 
-    expect(item.label).toBe("unclear");
+    expect(item.label).toBe("conflicting");
     expect(item.value).toBeNull();
     expect(item.evidence).toHaveLength(2);
     expect(item.notes).toEqual([
-      "Several different values were stated. Clarification is required.",
+      "Multiple different verified values were detected. Clarification is required.",
     ]);
   });
 

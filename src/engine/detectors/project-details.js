@@ -64,7 +64,7 @@ const ALIAS_DEFINITIONS = Object.freeze([
   { fieldId: "technologyAndHosting", value: "Webflow", aliases: ["webflow"] },
   { fieldId: "technologyAndHosting", value: "Wix", aliases: ["wix"] },
   { fieldId: "technologyAndHosting", value: "Squarespace", aliases: ["squarespace"] },
-  { fieldId: "technologyAndHosting", value: "Node.js", aliases: ["node.js", "node js", "nodejs"] },
+  { fieldId: "technologyAndHosting", value: "Node.js", aliases: ["node.js", "node js", "nodejs", "node"] },
   { fieldId: "technologyAndHosting", value: "Python", aliases: ["python"] },
   { fieldId: "technologyAndHosting", value: "Django", aliases: ["django"] },
   { fieldId: "technologyAndHosting", value: "Laravel", aliases: ["laravel"] },
@@ -206,7 +206,7 @@ function isLikelyAudiencePhrase(quote) {
 
 // Common English words that are only a technology when written with a
 // capital letter ("Build it with React", not "react quickly").
-const CAPITALISED_ONLY_ALIASES = new Set(["react", "angular"]);
+const CAPITALISED_ONLY_ALIASES = new Set(["react", "angular", "node"]);
 
 function collectAliasMatches(matchingText, originalText = matchingText, definitions = ALIAS_DEFINITIONS) {
   const found = [];
@@ -403,12 +403,56 @@ export function detectProjectDetailsCandidates(source, options = {}) {
 // Industry words (for example "colour grading" for video, "catering" for an
 // event). Run only after the industry is known, so "host it on Netlify" is
 // never read as an event host.
+const GUEST_COUNT_REGEX = /\b\d{1,3}(?:,\d{3})*\+?\s+(?:guests|attendees|people|participants|pax)\b/gi;
+const NOT_A_PLACE = new Set([
+  "January", "February", "March", "April", "May", "June", "July", "August",
+  "September", "October", "November", "December", "Monday", "Tuesday",
+  "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "The", "Our", "My",
+]);
+const EVENT_PLACE_REGEX = /\b(?:in|at)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/g;
+
+// "200 guests" and "in Mumbai" for events: the number and the city are the
+// details the planner needs, not just the word "guests".
+function detectEventDetails(source) {
+  const found = [];
+  const push = (fieldId, value, start) =>
+    found.push({
+      candidateId: `cand-event-${fieldId}-${start}`,
+      fieldId,
+      proposedValue: value,
+      kind: "concrete",
+      sourceId: source.sourceId,
+      quote: value,
+      start,
+      end: start + value.length,
+      detectorId: "domain-detail-detector",
+      origin: "rules",
+    });
+  for (const match of source.text.matchAll(GUEST_COUNT_REGEX)) {
+    push("pagesAndScope", match[0], match.index);
+  }
+  for (const match of source.text.matchAll(EVENT_PLACE_REGEX)) {
+    const place = match[1];
+    if (NOT_A_PLACE.has(place.split(/\s+/)[0])) continue;
+    push("technologyAndHosting", place, match.index + match[0].indexOf(place));
+  }
+  return found;
+}
+
 export function detectDomainDetailCandidates(source, domainId) {
   const domain = getDomain(domainId);
   if (!domain.aliases.length) return [];
-  return detectProjectDetailsCandidates(source, {
+  const candidates = detectProjectDetailsCandidates(source, {
     definitions: domain.aliases,
     idPrefix: `domain-${domain.id}`,
     detectorId: "domain-detail-detector",
   });
+  if (domain.id !== "event" || source.acceptedForAnalysis === false) return candidates;
+  const events = detectEventDetails(source);
+  // A number of guests replaces the plain word "guests".
+  const hasCount = events.some((c) => c.fieldId === "pagesAndScope");
+  return [
+    ...candidates.filter((c) => !(hasCount && c.proposedValue === "Guest count")),
+    ...events,
+  ];
 }

@@ -102,7 +102,29 @@ function classifyField(entries, fieldId) {
     // Several values can all be true at once (for example several pages).
     label = "confirmed";
 
-    const groups = [...distinctValues.values()];
+    // Drop a value found only inside a longer match of another value:
+    // "notifications" inside "push notifications".
+    const allGroups = [...distinctValues.values()];
+    const groups = allGroups.filter((group) =>
+      !group.every(({ evidence: inner }) =>
+        allGroups.some(
+          (other) =>
+            other !== group &&
+            other.some(
+              ({ evidence: outer }) =>
+                outer.sourceId === inner.sourceId &&
+                outer.start <= inner.start &&
+                outer.end >= inner.end &&
+                (outer.end - outer.start > inner.end - inner.start ||
+                  String(other[0].candidate.proposedValue).length >
+                    String(group[0].candidate.proposedValue).length) &&
+                String(other[0].candidate.proposedValue)
+                  .toLowerCase()
+                  .includes(String(inner.quote).toLowerCase())
+            )
+        )
+      )
+    );
 
     value = dedupeMultiValues(groups.map((group) => group[0].candidate.proposedValue))
       .join(", ")
@@ -113,28 +135,12 @@ function classifyField(entries, fieldId) {
       .flat()
       .map((entry) => entry.evidence);
 
-    // Only different values from different sources are a real conflict.
-    // Different values inside one message need clarification instead.
-    const differentSourcesDisagree = concreteEntries.some((first) =>
-      concreteEntries.some(
-        (second) =>
-          first.candidate.sourceId !== second.candidate.sourceId &&
-          normalizeValue(first.candidate.proposedValue) !==
-            normalizeValue(second.candidate.proposedValue)
-      )
-    );
-
-    if (differentSourcesDisagree) {
-      label = "conflicting";
-      notes = [
-        "Multiple different verified values were detected. Clarification is required.",
-      ];
-    } else {
-      label = "unclear";
-      notes = [
-        "Several different values were stated. Clarification is required.",
-      ];
-    }
+    // Two different values for one single-value field contradict each
+    // other, whether they come from one message or from a later reply.
+    label = "conflicting";
+    notes = [
+      "Multiple different verified values were detected. Clarification is required.",
+    ];
   } else if (distinctValues.size === 1) {
     label = "confirmed";
 

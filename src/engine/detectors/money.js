@@ -493,6 +493,11 @@ const APPROXIMATE_BEFORE_REGEX =
   /\b(?:around|approx(?:\.|imately)?|about|roughly|nearly|almost|circa|more or less|somewhere around|ballpark(?: of)?|estimated(?: at)?)\s*(?:of\s+)?$|~\s*$/i;
 const APPROXIMATE_AFTER_REGEX = /^(?:\s*(?:or so|-ish|ish|approx(?:\.|imately)?|more or less)\b)/i;
 
+const PART_PAYMENT_BEFORE_REGEX =
+  /\b(?:advance|deposit|upfront|up-front|token amount|booking amount|installments?|instalments?)\b[^.!?\n]{0,15}$/i;
+const PART_PAYMENT_AFTER_REGEX =
+  /^\s*(?:as\s+(?:an?\s+)?)?(?:advance|deposit|upfront|up-front|token)\b/i;
+
 export function detectMoneyCandidates(source) {
   if (!source || typeof source !== "object" || Array.isArray(source)) {
     throw new TypeError("A valid source object is required.");
@@ -522,7 +527,11 @@ export function detectMoneyCandidates(source) {
   const matches = collectMoneyMatches(matchingText);
   const sourceHash = stableHash(source.sourceId);
 
-  return matches.map((match, index) => {
+  return matches
+    // An advance or deposit is part of the payment, not a second budget.
+    .filter((match) => !PART_PAYMENT_BEFORE_REGEX.test(matchingText.slice(Math.max(0, match.start - 30), match.start)) &&
+      !PART_PAYMENT_AFTER_REGEX.test(matchingText.slice(match.end, match.end + 25)))
+    .map((match, index) => {
     // "around 50k" or "50k or so" is an estimate, not a confirmed budget.
     const before = APPROXIMATE_BEFORE_REGEX.exec(matchingText.slice(0, match.start));
     const after = APPROXIMATE_AFTER_REGEX.exec(matchingText.slice(match.end));

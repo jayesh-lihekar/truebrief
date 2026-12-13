@@ -16,9 +16,9 @@ export const REQUEST_CASES = Object.freeze([
     expectedCounts: { conflicting: 0 },
   },
   {
-    name: "two budgets in one message are unclear",
+    name: "two budgets in one message are conflicting",
     text: "Budget is $500, maybe $800.",
-    expected: { budget: { label: "unclear" } },
+    expected: { budget: { label: "conflicting" } },
   },
   {
     name: "a feature list is confirmed with every feature",

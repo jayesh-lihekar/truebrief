@@ -48,12 +48,13 @@ describe("labelling and detection fixtures", () => {
     ]);
   });
 
-  it("same-source unclear item carries the clarification note and all evidence", () => {
+  it("same-source conflicting item carries the clarification note and all evidence", () => {
     const budget = itemOf(analyzeRequest("Budget is $500, maybe $800."), "budget");
     expect(budget.value).toBeNull();
     expect(budget.evidence).toHaveLength(2);
+    expect(budget.label).toBe("conflicting");
     expect(budget.notes).toContain(
-      "Several different values were stated. Clarification is required."
+      "Multiple different verified values were detected. Clarification is required."
     );
   });
 

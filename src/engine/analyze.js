@@ -71,7 +71,17 @@ export function analyzeSources(inputSources, options = {}) {
     );
   }
 
-  const items = labelVerifiedCandidates(verification.verified);
+  // In a design job "logo" is the work to be done, not a file the client
+  // hands over; "Client provides logo" from the handover detector stays.
+  const verified =
+    domain === "graphic_design"
+      ? verification.verified.filter(
+          ({ candidate }) =>
+            !(candidate.fieldId === "contentAndAssets" && candidate.proposedValue === "Logo")
+        )
+      : verification.verified;
+
+  const items = labelVerifiedCandidates(verified);
   const fieldIds = getAllFieldIds();
 
   if (

@@ -46,6 +46,26 @@ const RELATIVE_DEADLINE_REGEX = new RegExp(
   "gi"
 );
 
+const MONTH =
+  "(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)";
+// Time frames that name a period but no exact day. They stay Unclear and the
+// follow-up question asks for the exact date.
+const PERIOD_DEADLINE_REGEXES = [
+  // "next Friday", "next weekend"
+  /\bnext\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend)\b/gi,
+  // "by March 2027", "end of January", "mid January", "before June"
+  new RegExp(
+    `\\b(?:by|before|until|till|in|during|(?:the\\s+)?(?:end|start|beginning|middle)\\s+of|mid|early|late)\\s+(?:${MONTH})\\b(?:\\s+\\d{4})?(?!\\s*\\d{1,2}\\b)`,
+    "gi"
+  ),
+  // "end of Q1 2027", "by Q3", "in the first quarter"
+  /\b(?:(?:by|before|in|during)\s+(?:the\s+)?(?:end\s+of\s+)?|(?:the\s+)?end\s+of\s+)(?:q[1-4]|(?:first|second|third|fourth|last)\s+quarter)\b(?:\s+(?:of\s+)?\d{4})?/gi,
+  // Hinglish: "1 month me", "2 hafte mein"
+  /\b(?:\d{1,2}|ek|do|teen)\s+(?:days?|din|weeks?|hafte|months?|mahine)\s+(?:me|mein|main)\b/gi,
+  // "before Diwali", "by Christmas"
+  /\b(?:by|before|until|till)\s+(?:diwali|christmas|holi|eid|new\s+year|navratri|ganesh\s+chaturthi|pongal|onam)\b/gi,
+];
+
 export function detectVagueCandidates(source) {
   if (!source || typeof source !== "object" || Array.isArray(source)) {
     throw new TypeError("A valid source object is required.");
@@ -110,6 +130,19 @@ export function detectVagueCandidates(source) {
       start,
       end: start + phrase.length,
     });
+  }
+
+  for (const regex of PERIOD_DEADLINE_REGEXES) {
+    regex.lastIndex = 0;
+    for (const match of matchingText.matchAll(regex)) {
+      found.push({
+        fieldId: "deadline",
+        term: source.text.slice(match.index, match.index + match[0].length).toLowerCase(),
+        kind: "vague",
+        start: match.index,
+        end: match.index + match[0].length,
+      });
+    }
   }
 
   // Prefer longer phrases when multiple terms overlap
