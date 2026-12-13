@@ -30,7 +30,8 @@ async function analyzeTestBrief(page) {
 
 async function openClientReplyTracking(page) {
   const navigationItem = page.getByRole("button", {
-    name: "Client Reply Tracking",
+    name: "Questions",
+    exact: true,
   });
   await expect(navigationItem).toBeVisible();
   await navigationItem.click();
@@ -38,7 +39,7 @@ async function openClientReplyTracking(page) {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Client Reply Tracking",
+      name: "Questions",
       exact: true,
     })
   ).toBeVisible();

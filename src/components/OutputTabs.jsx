@@ -22,7 +22,7 @@ const TABS = [
   { id: "brief", label: "Project Brief", Icon: FileTextIcon },
   { id: "requirements", label: "Requirements", Icon: ListChecksIcon },
   { id: "deliverables", label: "Deliverables", Icon: BoxIcon },
-  { id: "questions", label: "Questions", Icon: HelpCircleIcon },
+  { id: "questions", label: "Open Questions", Icon: HelpCircleIcon },
 ];
 
 const FIRST_QUESTIONS = 3;

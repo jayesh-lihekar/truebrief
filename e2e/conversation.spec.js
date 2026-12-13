@@ -8,7 +8,7 @@ test("conversation loop: reply, accept, next questions update (any industry)", a
   await page.getByRole("button", { name: /Analyze Request/i }).click();
   await expect(page.getByRole("heading", { name: "Project Brief", exact: true })).toBeVisible({ timeout: 60000 });
 
-  await page.getByRole("button", { name: "Client Reply Tracking" }).click();
+  await page.getByRole("button", { name: "Questions", exact: true }).click();
   const askNext = page.getByTestId("ask-next");
   await expect(askNext.getByRole("listitem")).toHaveCount(3);
   // Video words, not website words.

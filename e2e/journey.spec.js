@@ -30,7 +30,7 @@ test.describe("TrueBrief full journey", () => {
     await expect(page.getByRole("heading", { name: "Project Brief", exact: true })).toBeVisible({ timeout: 60000 });
 
     // 3. Add a client reply and accept it.
-    await page.getByRole("button", { name: "Client Reply Tracking" }).click();
+    await page.getByRole("button", { name: "Questions", exact: true }).click();
     await page.locator("#client-reply").fill("The project budget is INR 75000.");
     await page.getByRole("button", { name: "Process client reply" }).click();
     await expect(page.getByText("Reply saved as pending confirmation.")).toBeVisible({ timeout: 30000 });

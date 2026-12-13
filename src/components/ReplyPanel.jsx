@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getFieldLabel } from "../engine/data/domains.js";
 import { FIELD_IDS } from "../shared/constants.js";
 import {
@@ -9,6 +9,9 @@ import {
   submitReply,
 } from "../lib/api/client.js";
 import { ArrowRightIcon } from "./Icons.jsx";
+import QuestionEmail from "./QuestionEmail.jsx";
+
+const SENT_KEY_PREFIX = "truebrief.sent.";
 
 function formatFieldLabel(fieldId, domain) {
   return (
@@ -48,6 +51,7 @@ export default function ReplyPanel({
   const [decidingReplyId, setDecidingReplyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [sentIds, setSentIds] = useState([]);
 
   if (selectedQuestionId !== prevSelectedQuestionId) {
     setPrevSelectedQuestionId(selectedQuestionId);
@@ -206,9 +210,31 @@ export default function ReplyPanel({
       .filter((reply) => reply.status === "pending_confirmation")
       .map((reply) => reply.matchedFieldId)
   );
-  const nextQuestions = questions
-    .filter((question) => !pendingFields.has(question.fieldId))
-    .slice(0, 3);
+  const openQuestions = questions.filter(
+    (question) => !pendingFields.has(question.fieldId)
+  );
+  const nextQuestions = openQuestions.slice(0, 3);
+  const sentKey = `${SENT_KEY_PREFIX}${briefState.briefId}`;
+
+  useEffect(() => {
+    // localStorage is only available in the browser.
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSentIds(JSON.parse(window.localStorage.getItem(sentKey) || "[]"));
+    } catch {
+      setSentIds([]);
+    }
+  }, [sentKey]);
+
+  function markSent(ids) {
+    const next = [...new Set([...sentIds, ...ids])];
+    setSentIds(next);
+    try {
+      window.localStorage.setItem(sentKey, JSON.stringify(next));
+    } catch {
+      // Saving is optional.
+    }
+  }
 
   async function copyNextQuestions() {
     const text = nextQuestions.map((q, i) => `${i + 1}. ${q.text}`).join("\n");
@@ -228,6 +254,11 @@ export default function ReplyPanel({
 
   return (
     <div className="space-y-4">
+      <QuestionEmail
+        analysis={briefState.currentAnalysis}
+        questions={openQuestions}
+        onMarkSent={markSent}
+      />
       <form
         onSubmit={handleSubmit}
         className="rounded-[12px] border border-[var(--tb-border)] bg-[var(--tb-surface-pure)] p-4"
@@ -235,7 +266,7 @@ export default function ReplyPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-serif text-[16.5px] font-semibold text-[var(--tb-ink)]">
-              Client Reply Tracking
+              Questions
             </h3>
             <p className="mt-0.5 text-[12px] text-[var(--tb-ink-secondary)]">
               Current brief version: v{briefState.version}
@@ -282,6 +313,11 @@ export default function ReplyPanel({
                       <span className="ml-1 text-[11px] text-[var(--tb-ink-muted)]">
                         ({formatFieldLabel(question.fieldId, domain)})
                       </span>
+                      {sentIds.includes(question.questionId) ? (
+                        <span className="ml-1.5 rounded-full border border-[var(--tb-border)] px-1.5 py-0.5 text-[10.5px] text-[var(--tb-ink-secondary)]">
+                          Sent – waiting for answer
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 ))}
@@ -322,7 +358,7 @@ export default function ReplyPanel({
             htmlFor="client-reply"
             className="mb-1.5 block text-[12px] font-medium text-[var(--tb-ink-secondary)]"
           >
-            Client reply
+            Received client answer
           </label>
           <textarea
             id="client-reply"

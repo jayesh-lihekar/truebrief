@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const ITEMS = ["Analyze", "Briefs", "Client Reply Tracking", "Examples", "Learn"];
+const ITEMS = ["Analyze", "Briefs", "Questions", "Examples", "Learn"];
 
 test("sidebar items are named buttons with a current-page state", async ({ page }) => {
   await page.goto("/");
