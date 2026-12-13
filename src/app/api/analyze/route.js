@@ -1,5 +1,5 @@
 import { AnalyzeInputSchema } from "../../../shared/schemas.js";
-import { analyzeRequest } from "../../../engine/analyze.js";
+import { analyzeRequestWithAI } from "../../../engine/analyze-ai.js";
 
 export async function POST(request) {
   let body;
@@ -32,7 +32,7 @@ export async function POST(request) {
   const { requestText, useAI } = parseResult.data;
 
   try {
-    const analysis = analyzeRequest(requestText, { useAI });
+    const analysis = await analyzeRequestWithAI(requestText, { useAI });
 
     return Response.json(analysis, { status: 200 });
   } catch (error) {

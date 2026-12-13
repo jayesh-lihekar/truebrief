@@ -32,6 +32,24 @@ export const PROCESSING_MODES = Object.freeze([
   "rules_fallback",
 ]);
 
+// Where a requirement item's label came from.
+export const ITEM_SOURCES = Object.freeze([
+  "rules",
+  "ai_verified",
+  "mixed",
+]);
+
+// Why an AI-assisted analysis fell back to rules-only.
+export const AI_FALLBACK_REASONS = Object.freeze([
+  "missing_key",
+  "timeout",
+  "network_error",
+  "quota_exceeded",
+  "invalid_json",
+  "schema_mismatch",
+  "ai_error",
+]);
+
 export const CHECKLIST_GROUPS = Object.freeze([
   "deliverable",
   "resolve_before_start",

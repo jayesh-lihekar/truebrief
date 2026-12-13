@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { POST } from "../../src/app/api/analyze/route.js";
 
 if (typeof Response === "undefined") {
@@ -106,7 +106,8 @@ describe("POST /api/analyze API", () => {
     expect(data.counts.total).toBe(13);
   });
 
-  it("uses rules-only fallback when useAI is requested", async () => {
+  it("uses rules-only fallback when useAI is requested without a key", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
     const response = await POST(
       createRequest({
         requestText: "The project budget is INR 50000.",
@@ -118,8 +119,11 @@ describe("POST /api/analyze API", () => {
 
     const data = await response.json();
 
-    expect(data.processingMode).toBe("rules_only");
+    expect(data.processingMode).toBe("rules_fallback");
     expect(data.usedAI).toBe(false);
+    expect(data.aiUsed).toBe(false);
+    expect(data.fallbackReason).toBe("missing_key");
     expect(data.warnings.length).toBeGreaterThan(0);
+    vi.unstubAllEnvs();
   });
 });
