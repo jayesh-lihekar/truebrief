@@ -268,6 +268,34 @@ function parsePageList(text, listStart, listText) {
   return found;
 }
 
+// Any capitalised "<Name> page", for example "a Menu page" or "a Classes
+// page", so pages outside the fixed list are still found. Words that only
+// describe a page ("This page", "One page") are skipped. Runs on the
+// original text because capitals are needed; offsets are the same.
+// One word only: "Include Home page" must give "Home page".
+const NAMED_PAGE_REGEX = /\b([A-Z][A-Za-z&'’-]*)\s+page\b/g;
+const NAMED_PAGE_STOPWORDS = new Set([
+  ...UNKNOWN_NAME_STOPWORDS,
+  "this", "that", "each", "every", "one", "our", "my", "your", "their", "its",
+  "single", "first", "last", "next", "same", "any", "i", "we", "please",
+]);
+
+function findNamedPageMatches(originalText) {
+  const found = [];
+  for (const match of originalText.matchAll(NAMED_PAGE_REGEX)) {
+    const name = match[1];
+    const words = name.toLowerCase().split(/\s+/);
+    if (words.some((word) => NAMED_PAGE_STOPWORDS.has(word))) continue;
+    found.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      proposedValue: `${name} page`,
+      kind: "concrete",
+    });
+  }
+  return found;
+}
+
 function findPageListMatches(text) {
   const found = [];
 
@@ -402,6 +430,8 @@ export function detectPageCandidates(source) {
     ...findPageNameMatches(matchingText),
     ...findPageListMatches(matchingText),
     ...findPageCountMatches(matchingText),
+    // Last, so a known name wins when both cover the same words.
+    ...findNamedPageMatches(source.text),
   ];
 
   found.sort((a, b) =>
