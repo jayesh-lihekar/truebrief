@@ -233,7 +233,7 @@ describe("confirmReplyMatch only changes the confirmed field", () => {
     ).toBe(true);
   });
 
-  it("a reply accepted for deadline does not change budget", () => {
+  it("one accepted reply updates every field it answers (whole conversation)", () => {
     const initial = createBriefState();
     const { state, reply } = submitLinked(
       initial,
@@ -242,21 +242,21 @@ describe("confirmReplyMatch only changes the confirmed field", () => {
     );
 
     const result = decide(state, reply, "deadline", true);
+    const after = (fieldId) => result.analysis.items.find((item) => item.fieldId === fieldId);
 
-    const budgetBefore = state.currentAnalysis.items.find(
-      (item) => item.fieldId === "budget"
-    );
-    const budgetAfter = result.analysis.items.find(
-      (item) => item.fieldId === "budget"
-    );
+    expect(after("deadline")).toMatchObject({ label: "confirmed", value: "2026-06-30" });
+    expect(after("budget")).toMatchObject({ label: "confirmed", value: "INR 50000" });
+    const changed = result.changeList.events.map((event) => event.fieldId);
+    expect(changed).toEqual(expect.arrayContaining(["deadline", "budget"]));
+    expect(result.analysis.questions.some((q) => ["deadline", "budget"].includes(q.fieldId))).toBe(false);
+  });
 
-    expect(budgetAfter).toEqual(budgetBefore);
-    expect(itemsExcept(result.analysis, "deadline")).toEqual(
-      itemsExcept(state.currentAnalysis, "deadline")
-    );
-    expect(
-      result.changeList.events.every((event) => event.fieldId === "deadline")
-    ).toBe(true);
+  it("a pending or rejected reply changes nothing", () => {
+    const initial = createBriefState();
+    const { state, reply } = submitLinked(initial, "The budget is INR 50000.", "budget");
+    expect(state.currentAnalysis.items).toEqual(initial.currentAnalysis.items);
+    const result = decide(state, reply, "budget", false);
+    expect(result.analysis.items).toEqual(initial.currentAnalysis.items);
   });
 
   it("an earlier accepted reply keeps its effect when a later reply is accepted", () => {

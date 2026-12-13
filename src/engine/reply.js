@@ -5,6 +5,7 @@ import { runAllDetectorsForSources } from "./detectors/index.js";
 import { verifyCandidates } from "./verify.js";
 import { analyzeSources, domainDetectors } from "./analyze.js";
 import { classifyChange } from "./changeTypes.js";
+import { FIELD_DEFINITIONS } from "./data/fields.js";
 import { labelVerifiedCandidates } from "./label.js";
 import { generateProjectBrief } from "./generate/brief.js";
 import { generateChecklist } from "./generate/checklist.js";
@@ -40,7 +41,8 @@ function normalizeValue(value) {
     .toLowerCase();
 }
 
-function inferReplyField(replyText, sourceId, sequence) {
+// Every field a reply talks about, in brief order.
+function inferReplyFields(replyText, sourceId, sequence) {
   const source = normaliseSource({
     sourceId,
     sourceType: "reply",
@@ -60,7 +62,16 @@ function inferReplyField(replyText, sourceId, sequence) {
     ),
   ];
 
-  return fields.length === 1 ? fields[0] : null;
+  return FIELD_ORDER.filter((fieldId) => fields.includes(fieldId));
+}
+
+const FIELD_ORDER = FIELD_DEFINITIONS.map((field) => field.id);
+
+// A linked question names the field. A reply may also mention other
+// fields ("Yes, and the budget is 40k"); it only conflicts when it talks
+// about other fields and not the asked one at all.
+function linkedFieldMismatch(fields, fieldId) {
+  return fields.length > 0 && !fields.includes(fieldId) ? fields[0] : null;
 }
 
 function buildChangeList(previousAnalysis, nextAnalysis, onlyFieldId = null) {
@@ -160,16 +171,12 @@ export function processReply(input) {
       );
     }
 
-    const inferredFieldId = inferReplyField(
-      newReply.text,
-      sourceId,
-      briefState.replies.length + 1
+    const inferredFieldId = linkedFieldMismatch(
+      inferReplyFields(newReply.text, sourceId, briefState.replies.length + 1),
+      matchedQuestion.fieldId
     );
 
-    if (
-      inferredFieldId &&
-      inferredFieldId !== matchedQuestion.fieldId
-    ) {
+    if (inferredFieldId) {
       throw new ReplyProcessingError(
         `This reply appears to answer "${inferredFieldId}", but the linked question belongs to "${matchedQuestion.fieldId}".`,
         400
@@ -179,11 +186,8 @@ export function processReply(input) {
     // A linked question identifies the field; it does not count as user approval.
     matchedFieldId = matchedQuestion.fieldId;
   } else {
-    matchedFieldId = inferReplyField(
-      newReply.text,
-      sourceId,
-      briefState.replies.length + 1
-    );
+    matchedFieldId =
+      inferReplyFields(newReply.text, sourceId, briefState.replies.length + 1)[0] ?? null;
   }
 
   const reply = ReplyRecordSchema.parse({
@@ -287,16 +291,12 @@ export function confirmReplyMatch(input) {
   }
 
   if (confirmation.confirmed) {
-    const inferredFieldId = inferReplyField(
-      existingReply.text,
-      existingReply.sourceId,
-      replyIndex + 1
+    const inferredFieldId = linkedFieldMismatch(
+      inferReplyFields(existingReply.text, existingReply.sourceId, replyIndex + 1),
+      confirmation.matchedFieldId
     );
 
-    if (
-      inferredFieldId &&
-      inferredFieldId !== confirmation.matchedFieldId
-    ) {
+    if (inferredFieldId) {
       throw new ReplyProcessingError(
         `The reply appears to belong to "${inferredFieldId}", not "${confirmation.matchedFieldId}".`,
         400
@@ -341,7 +341,6 @@ export function confirmReplyMatch(input) {
     );
 
     const normalizedSources = normaliseSources(sources);
-    const fieldId = confirmation.matchedFieldId;
 
     const fullAnalysis = analyzeSources(normalizedSources, {
       analysisId: createId("analysis"),
@@ -349,59 +348,12 @@ export function confirmReplyMatch(input) {
       version: nextVersion,
     });
 
-    // Recompute only the confirmed field, from the original request and the
-    // accepted replies that were confirmed for that same field.
-    const fieldReplySourceIds = new Set(
-      nextReplies
-        .filter(
-          (entry) =>
-            entry.status === "accepted" && entry.matchedFieldId === fieldId
-        )
-        .map((entry) => entry.sourceId)
-    );
-    const fieldSources = normalizedSources.filter(
-      (source) =>
-        source.sourceType === "original" ||
-        fieldReplySourceIds.has(source.sourceId)
-    );
-    const fieldCandidates = runAllDetectorsForSources(fieldSources, {
-      extraDetectors: domainDetectors(fullAnalysis.domain),
-    }).filter(
-      (candidate) => candidate.fieldId === fieldId
-    );
-    const fieldVerification = verifyCandidates(fieldCandidates, fieldSources);
-    const fieldItem = labelVerifiedCandidates(
-      fieldVerification.verified
-    ).find((item) => item.fieldId === fieldId);
+    // The whole conversation (request and every accepted reply) is read
+    // again, so one reply can answer several fields at once. Each changed
+    // field is listed in the change list for the user to see.
+    analysis = AnalysisResultSchema.parse(fullAnalysis);
 
-    // Every other field stays exactly as it was before this decision.
-    const items = briefState.currentAnalysis.items.map((item) =>
-      item.fieldId === fieldId ? fieldItem : item
-    );
-
-    const counts = {
-      confirmed: 0,
-      unclear: 0,
-      missing: 0,
-      conflicting: 0,
-      total: items.length,
-    };
-    for (const item of items) counts[item.label] += 1;
-
-    analysis = AnalysisResultSchema.parse({
-      ...fullAnalysis,
-      items,
-      counts,
-      projectBrief: generateProjectBrief(items),
-      checklist: generateChecklist(items),
-      questions: generateQuestions(items, fullAnalysis.domain),
-    });
-
-    changeList = buildChangeList(
-      briefState.currentAnalysis,
-      analysis,
-      fieldId
-    );
+    changeList = buildChangeList(briefState.currentAnalysis, analysis);
   } else {
     // Rejection changes the reply record, not the accepted requirements.
     analysis = {

@@ -40,6 +40,7 @@ export default function ReplyPanel({
 }) {
   const [replyText, setReplyText] = useState("");
   const [questionId, setQuestionId] = useState(selectedQuestionId || "");
+  const [copiedNext, setCopiedNext] = useState(false);
   const [prevSelectedQuestionId, setPrevSelectedQuestionId] =
     useState(selectedQuestionId);
   const [fieldSelections, setFieldSelections] = useState({});
@@ -198,6 +199,27 @@ export default function ReplyPanel({
   }
 
   const questions = briefState.currentAnalysis?.questions || [];
+  const domain = briefState.currentAnalysis?.domain ?? analysis?.domain;
+  // Fields waiting on a pending reply are not asked again.
+  const pendingFields = new Set(
+    (briefState.replies || [])
+      .filter((reply) => reply.status === "pending_confirmation")
+      .map((reply) => reply.matchedFieldId)
+  );
+  const nextQuestions = questions
+    .filter((question) => !pendingFields.has(question.fieldId))
+    .slice(0, 3);
+
+  async function copyNextQuestions() {
+    const text = nextQuestions.map((q, i) => `${i + 1}. ${q.text}`).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedNext(true);
+      setTimeout(() => setCopiedNext(false), 1500);
+    } catch {
+      setCopiedNext(false);
+    }
+  }
   const replies = briefState.replies || [];
   const changeHistory = briefState.changeHistory || [];
   const changeEvents = changeHistory.flatMap(
@@ -224,6 +246,53 @@ export default function ReplyPanel({
           </span>
         </div>
 
+        <div className="mt-3 rounded-[10px] border border-[var(--tb-border)] bg-[var(--tb-surface)] p-3" data-testid="ask-next">
+          {nextQuestions.length === 0 ? (
+            <p className="text-[12.5px] font-medium text-[var(--tb-confirmed-ink)]">
+              All key questions are answered. The brief is ready to export.
+            </p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12px] font-semibold text-[var(--tb-ink)]">
+                  Ask the client next ({nextQuestions.length} of {questions.length} open)
+                </p>
+                <button
+                  type="button"
+                  onClick={copyNextQuestions}
+                  className="rounded-[6px] border border-[var(--tb-border)] px-2 py-0.5 text-[11.5px] text-[var(--tb-ink-secondary)] hover:border-[var(--tb-forest)]"
+                >
+                  {copiedNext ? "Copied" : "Copy questions"}
+                </button>
+              </div>
+              <ol className="mt-2 space-y-1.5">
+                {nextQuestions.map((question, index) => (
+                  <li key={question.questionId}>
+                    <button
+                      type="button"
+                      onClick={() => setQuestionId(question.questionId)}
+                      aria-pressed={questionId === question.questionId}
+                      className={`w-full rounded-[8px] border px-2.5 py-1.5 text-left text-[12.5px] ${
+                        questionId === question.questionId
+                          ? "border-[var(--tb-forest)] bg-[var(--tb-surface-pure)]"
+                          : "border-transparent hover:border-[var(--tb-border)]"
+                      }`}
+                    >
+                      <span className="font-medium">{index + 1}. {question.text}</span>
+                      <span className="ml-1 text-[11px] text-[var(--tb-ink-muted)]">
+                        ({formatFieldLabel(question.fieldId, domain)})
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-1.5 text-[11px] text-[var(--tb-ink-muted)]">
+                Pick a question, paste the client&apos;s answer below. Answered questions drop off after you accept the reply.
+              </p>
+            </>
+          )}
+        </div>
+
         <div className="mt-3">
           <label
             htmlFor="reply-question"
@@ -242,7 +311,7 @@ export default function ReplyPanel({
             </option>
             {questions.map((question) => (
               <option key={question.questionId} value={question.questionId}>
-                {formatFieldLabel(question.fieldId, analysis?.domain)}: {question.text}
+                {formatFieldLabel(question.fieldId, domain)}: {question.text}
               </option>
             ))}
           </select>
