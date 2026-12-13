@@ -43,7 +43,6 @@ export default function ReplyPanel({
 }) {
   const [replyText, setReplyText] = useState("");
   const [questionId, setQuestionId] = useState(selectedQuestionId || "");
-  const [copiedNext, setCopiedNext] = useState(false);
   const [prevSelectedQuestionId, setPrevSelectedQuestionId] =
     useState(selectedQuestionId);
   const [fieldSelections, setFieldSelections] = useState({});
@@ -213,7 +212,6 @@ export default function ReplyPanel({
   const openQuestions = questions.filter(
     (question) => !pendingFields.has(question.fieldId)
   );
-  const nextQuestions = openQuestions.slice(0, 3);
   const sentKey = `${SENT_KEY_PREFIX}${briefState.briefId}`;
 
   useEffect(() => {
@@ -236,16 +234,6 @@ export default function ReplyPanel({
     }
   }
 
-  async function copyNextQuestions() {
-    const text = nextQuestions.map((q, i) => `${i + 1}. ${q.text}`).join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedNext(true);
-      setTimeout(() => setCopiedNext(false), 1500);
-    } catch {
-      setCopiedNext(false);
-    }
-  }
   const replies = briefState.replies || [];
   const changeHistory = briefState.changeHistory || [];
   const changeEvents = changeHistory.flatMap(
@@ -266,7 +254,7 @@ export default function ReplyPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-serif text-[16.5px] font-semibold text-[var(--tb-ink)]">
-              Questions
+              Client answer
             </h3>
             <p className="mt-0.5 text-[12px] text-[var(--tb-ink-secondary)]">
               Current brief version: v{briefState.version}
@@ -277,57 +265,11 @@ export default function ReplyPanel({
           </span>
         </div>
 
-        <div className="mt-3 rounded-[10px] border border-[var(--tb-border)] bg-[var(--tb-surface)] p-3" data-testid="ask-next">
-          {nextQuestions.length === 0 ? (
-            <p className="text-[12.5px] font-medium text-[var(--tb-confirmed-ink)]">
-              All key questions are answered. The brief is ready to export.
-            </p>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[12px] font-semibold text-[var(--tb-ink)]">
-                  Ask the client next ({nextQuestions.length} of {questions.length} open)
-                </p>
-                <button
-                  type="button"
-                  onClick={copyNextQuestions}
-                  className="rounded-[6px] border border-[var(--tb-border)] px-2 py-0.5 text-[11.5px] text-[var(--tb-ink-secondary)] hover:border-[var(--tb-forest)]"
-                >
-                  {copiedNext ? "Copied" : "Copy questions"}
-                </button>
-              </div>
-              <ol className="mt-2 space-y-1.5">
-                {nextQuestions.map((question, index) => (
-                  <li key={question.questionId}>
-                    <button
-                      type="button"
-                      onClick={() => setQuestionId(question.questionId)}
-                      aria-pressed={questionId === question.questionId}
-                      className={`w-full rounded-[8px] border px-2.5 py-1.5 text-left text-[12.5px] ${
-                        questionId === question.questionId
-                          ? "border-[var(--tb-forest)] bg-[var(--tb-surface-pure)]"
-                          : "border-transparent hover:border-[var(--tb-border)]"
-                      }`}
-                    >
-                      <span className="font-medium">{index + 1}. {question.text}</span>
-                      <span className="ml-1 text-[11px] text-[var(--tb-ink-muted)]">
-                        ({formatFieldLabel(question.fieldId, domain)})
-                      </span>
-                      {sentIds.includes(question.questionId) ? (
-                        <span className="ml-1.5 rounded-full border border-[var(--tb-border)] px-1.5 py-0.5 text-[10.5px] text-[var(--tb-ink-secondary)]">
-                          Sent – waiting for answer
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-1.5 text-[11px] text-[var(--tb-ink-muted)]">
-                Pick a question, paste the client&apos;s answer below. Answered questions drop off after you accept the reply.
-              </p>
-            </>
-          )}
-        </div>
+        {sentIds.length ? (
+          <p data-testid="sent-status" className="mt-3 rounded-[10px] border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3 py-2 text-[12.5px] text-[var(--tb-ink-secondary)]">
+            Sent – waiting for answer ({sentIds.length} question{sentIds.length === 1 ? "" : "s"}). Paste the reply below when it arrives.
+          </p>
+        ) : null}
 
         <div className="mt-3">
           <label

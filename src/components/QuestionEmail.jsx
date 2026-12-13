@@ -77,13 +77,15 @@ export default function QuestionEmail({ analysis, questions, onMarkSent }) {
     }
   }
 
-  function openLink(link, text) {
+  function openEmailApp(link) {
     if (!link) {
       setMessage("This draft is too long for your email app. Use Copy draft instead.");
       return;
     }
-    window.open(link, "_blank", "noopener,noreferrer");
-    markSent(text);
+    // Same-tab navigation hands mailto links to the email app reliably;
+    // a new tab is often blocked or left empty.
+    window.location.href = link;
+    markSent("Opening your email app… Nothing opened? Use Copy draft and paste it into your email.");
   }
 
   if (!questions.length) return null;
@@ -134,12 +136,18 @@ export default function QuestionEmail({ analysis, questions, onMarkSent }) {
       />
 
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" className={buttonClass} onClick={() => openLink(buildMailtoLink(mail), "Draft opened in your email app. Send it from there.")}>
+        <button type="button" className={buttonClass} onClick={() => openEmailApp(buildMailtoLink(mail))}>
           Open in email app
         </button>
-        <button type="button" className={buttonClass} onClick={() => openLink(buildGmailLink(mail), "Draft opened in Gmail. Send it from there.")}>
+        <a
+          href={buildGmailLink(mail)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonClass}
+          onClick={() => markSent("Draft opened in Gmail. Send it from there.")}
+        >
           Open in Gmail
-        </button>
+        </a>
         <button type="button" className={buttonClass} onClick={copyDraft}>
           Copy draft
         </button>

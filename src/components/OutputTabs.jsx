@@ -245,6 +245,7 @@ export default function OutputTabs({
   isAnalyzing = false,
   onUpdateBriefOverview,
   onToggleChecklistItem,
+  onSendBrief,
 }) {
   const [internalTab, setInternalTab] = useState("brief");
   const activeTab = controlledActiveTab || internalTab;
@@ -829,6 +830,7 @@ export default function OutputTabs({
                 </p>
               </div>
 
+              <div className="flex flex-col items-stretch gap-2">
               <button
                 type="button"
                 onClick={handleCopyQuestions}
@@ -847,6 +849,17 @@ export default function OutputTabs({
                   </>
                 )}
               </button>
+              {onSendBrief ? (
+                <button
+                  type="button"
+                  onClick={onSendBrief}
+                  disabled={!analysis.questions?.length}
+                  className="tb-btn-press inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[var(--tb-forest)] px-3.5 text-[13px] font-medium text-white hover:bg-[var(--tb-forest-hover)] disabled:opacity-45"
+                >
+                  Send brief
+                </button>
+              ) : null}
+              </div>
             </div>
 
             {!analysis.questions?.length ? (

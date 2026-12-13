@@ -30,7 +30,7 @@ async function analyzeTestBrief(page) {
 
 async function openClientReplyTracking(page) {
   const navigationItem = page.getByRole("button", {
-    name: "Questions",
+    name: "Send brief",
     exact: true,
   });
   await expect(navigationItem).toBeVisible();
@@ -39,7 +39,7 @@ async function openClientReplyTracking(page) {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Questions",
+      name: "Send brief",
       exact: true,
     })
   ).toBeVisible();

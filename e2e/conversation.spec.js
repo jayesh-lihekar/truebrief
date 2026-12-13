@@ -8,11 +8,10 @@ test("conversation loop: reply, accept, next questions update (any industry)", a
   await page.getByRole("button", { name: /Analyze Request/i }).click();
   await expect(page.getByRole("heading", { name: "Project Brief", exact: true })).toBeVisible({ timeout: 60000 });
 
-  await page.getByRole("button", { name: "Questions", exact: true }).click();
-  const askNext = page.getByTestId("ask-next");
-  await expect(askNext.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("button", { name: "Send brief", exact: true }).click();
+  const openQuestions = page.locator("#reply-question");
   // Video words, not website words.
-  await expect(askNext).not.toContainText(/website|page/i);
+  await expect(openQuestions).not.toContainText(/website|page/i);
 
   // One reply that answers two questions at once.
   await page.locator("#client-reply").fill("The deadline is 10 January 2027 and the budget is INR 15000.");
@@ -22,6 +21,6 @@ test("conversation loop: reply, accept, next questions update (any industry)", a
   await expect(page.getByText("Reply accepted. Analysis updated.")).toBeVisible({ timeout: 30000 });
 
   // Both answered fields leave the question list.
-  await expect(askNext).not.toContainText(/deadline|budget/i);
-  await expect(askNext.getByRole("listitem").first()).toBeVisible();
+  await expect(openQuestions).not.toContainText(/deadline|budget/i);
+  await expect(openQuestions.locator("option")).not.toHaveCount(1);
 });

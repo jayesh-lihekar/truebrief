@@ -366,6 +366,7 @@ export default function HomePage() {
                 error={error}
                 onUpdateBriefOverview={updateBriefOverview}
                 onToggleChecklistItem={toggleChecklistItem}
+                onSendBrief={() => setActiveSection("client-replies")}
                 onApplyReplyState={applyReplyState}
                 onSaveBrief={handleSaveCurrentBrief}
                 savedNotice={savedNotice}

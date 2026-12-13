@@ -294,10 +294,10 @@ export function ClientReplyTrackingView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-[23px] font-semibold text-[var(--tb-ink)]">
-            Questions
+            Send brief
           </h1>
           <p className="mt-1 text-[13px] text-[var(--tb-ink-secondary)]">
-            Record client replies and track confirmed requirement changes for the active brief.
+            Email the open questions to your client, then add their answer to update the brief.
           </p>
         </div>
 
