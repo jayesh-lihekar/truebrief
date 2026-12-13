@@ -44,8 +44,8 @@ export async function exportToPdf(model, fonts) {
   pdf.setTitle(model.title);
   pdf.setCreator("TrueBrief");
 
-  const regular = await pdf.embedFont(fonts.regular, { subset: true });
-  const bold = fonts.bold ? await pdf.embedFont(fonts.bold, { subset: true }) : regular;
+  const regular = await pdf.embedFont(fonts.regular, { subset: false });
+  const bold = fonts.bold ? await pdf.embedFont(fonts.bold, { subset: false }) : regular;
 
   let page = pdf.addPage([PAGE.width, PAGE.height]);
   let y = PAGE.height - PAGE.margin;

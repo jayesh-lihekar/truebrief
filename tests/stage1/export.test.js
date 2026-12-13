@@ -155,6 +155,10 @@ describe("export formats", () => {
     const pdf = await PDFDocument.load(bytes);
     expect(pdf.getPageCount()).toBeGreaterThan(0);
     expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe("%PDF-");
+    // The full fonts must be embedded: pdf-lib's font subsetting drops most
+    // Noto Sans glyphs, so the PDF looked empty in viewers. Full fonts make
+    // the file several hundred KB; a subset would be far smaller.
+    expect(bytes.length).toBeGreaterThan(400000);
   });
 
   it("makes a safe file name", () => {
