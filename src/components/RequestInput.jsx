@@ -14,6 +14,7 @@ export default function RequestInput({
   onSaveBrief,
   savedNotice = false,
   isComplete = false,
+  hasResults = false,
   onSubmit,
   isAnalyzing = false,
   isLoading = false,
@@ -139,8 +140,11 @@ export default function RequestInput({
               </button>
               <button
                 type="button"
-                onClick={onClear}
-                disabled={charCount === 0 || busy}
+                onClick={() => {
+                  setUploadMessage(null);
+                  onClear?.();
+                }}
+                disabled={(charCount === 0 && !hasResults) || busy}
                 className="tb-btn-press cursor-pointer text-[13px] font-medium text-[var(--tb-ink-secondary)] hover:text-[var(--tb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Clear

@@ -72,7 +72,6 @@ export default function HomePage() {
     isAnalyzing,
     error,
     setRequestText,
-    clearRequest,
     analyze,
     updateBriefOverview,
     toggleChecklistItem,
@@ -237,6 +236,21 @@ export default function HomePage() {
     setSavedNotice(false);
   }
 
+  // Clear empties the whole workspace: text, results, unsaved replies,
+  // notices. Saved briefs stay in the Briefs list.
+  function handleClear() {
+    if (isAnalyzing || !confirmDiscardCurrentBrief("Clear this request and its results?")) {
+      return;
+    }
+    reset();
+    setActiveTab("brief");
+    setSelectedStatus(null);
+    setActiveEvidenceId(null);
+    setRequirementNavigationKey((value) => value + 1);
+    setEvidenceNavigationKey((value) => value + 1);
+    setSavedNotice(false);
+  }
+
   async function handleLoadExample(exampleText) {
     if (!confirmDiscardCurrentBrief("Load this example as a new brief?")) {
       return;
@@ -314,7 +328,8 @@ export default function HomePage() {
               <RequestInput
                 value={requestText}
                 onChange={setRequestText}
-                onClear={clearRequest}
+                onClear={handleClear}
+                hasResults={Boolean(analysis)}
                 onAnalyze={() => handleAnalyze()}
                 onNewBrief={handleStartNewBrief}
                 onSaveBrief={handleSaveCurrentBrief}
