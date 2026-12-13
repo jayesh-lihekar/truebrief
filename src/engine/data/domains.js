@@ -133,7 +133,7 @@ export const DOMAINS = Object.freeze([
     projectTypeAliases: [
       { value: "Wedding video editing", aliases: ["wedding footage", "wedding video", "wedding film"] },
       { value: "Video editing", aliases: ["video editing", "edit my video", "edit our video", "edited into", "highlight reel", "highlights reel", "video editor", "edit the footage", "footage edited", "reels editing", "youtube video editing"] },
-      { value: "Video production", aliases: ["video production", "promo video", "promotional video", "explainer video", "ad film", "corporate video", "product video", "music video"] },
+      { value: "Video production", aliases: ["video production", "promo video", "promotional video", "explainer video", "ad film", "corporate video", "product video", "music video", "intro video", "youtube intro", "channel intro", "intro animation", "logo animation", "youtube video"] },
       { value: "Animation", aliases: ["animated video", "2d animation", "3d animation", "motion graphics"] },
     ],
     aliases: [
@@ -222,7 +222,7 @@ export const DOMAINS = Object.freeze([
     label: "Digital marketing",
     projectTypeAliases: [
       { value: "Digital marketing", aliases: ["digital marketing", "social media marketing", "social media management", "instagram marketing", "marketing campaign", "ad campaign", "facebook ads", "google ads", "meta ads", "performance marketing", "influencer marketing", "email marketing"] },
-      { value: "SEO", aliases: ["seo services", "search engine optimisation", "search engine optimization", "improve our seo", "rank on google"] },
+      { value: "SEO", aliases: ["seo services", "search engine optimisation", "search engine optimization", "improve our seo", "rank on google", "seo for", "local seo", "seo and social media"] },
     ],
     aliases: [
       { fieldId: "technologyAndHosting", value: "Instagram", aliases: ["instagram"] },

@@ -65,3 +65,20 @@ describe("6-8. features, event details and Node", () => {
     expect(item("Build a CRM. Use React and Node.", "technologyAndHosting").value).toBe("React, Node.js");
   });
 });
+
+describe("follow-up checks", () => {
+  it("several project-type words for one project are not a conflict", () => {
+    const result = analyzeRequest("Plan my wedding in Jaipur on 12 February 2027 for 350 guests. Decor, catering and photography needed.");
+    expect(result.items.find((i) => i.fieldId === "projectType")).toMatchObject({ label: "confirmed", value: "Wedding planning" });
+    expect(result.counts.conflicting).toBe(0);
+  });
+  it("a hamburger menu is not a menu page", () => {
+    expect(item("Make a portfolio website with a hamburger menu and contact form.", "pagesAndScope").label).toBe("missing");
+  });
+  it("a rate per word is not a confirmed budget", () => {
+    expect(item("Write 10 blog posts. Rs 2 per word.", "budget").label).toBe("unclear");
+  });
+  it("a YouTube intro video is a video project", () => {
+    expect(analyzeRequest("I need a YouTube channel intro video with my logo animation.").domain).toBe("video");
+  });
+});

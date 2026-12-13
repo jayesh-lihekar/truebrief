@@ -68,6 +68,9 @@ test.describe("TrueBrief full journey", () => {
 
   test("rejects an unsupported upload with a clear message", async ({ page }) => {
     await page.goto("/");
+    // Wait until the page is interactive before attaching a file.
+    await expect(page.getByRole("textbox", { name: "Client request text" })).toBeEditable();
+    await page.waitForLoadState("networkidle");
     await page.locator('input[type="file"]').setInputFiles({
       name: "photo.png",
       mimeType: "image/png",

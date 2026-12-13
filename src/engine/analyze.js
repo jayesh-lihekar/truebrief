@@ -73,13 +73,26 @@ export function analyzeSources(inputSources, options = {}) {
 
   // In a design job "logo" is the work to be done, not a file the client
   // hands over; "Client provides logo" from the handover detector stays.
-  const verified =
+  let verified =
     domain === "graphic_design"
       ? verification.verified.filter(
           ({ candidate }) =>
             !(candidate.fieldId === "contentAndAssets" && candidate.proposedValue === "Logo")
         )
       : verification.verified;
+
+  // Several project-type words ("wedding" and "photography") describe one
+  // project, not a contradiction: keep those of the chosen industry.
+  const typesOfDomain = verified.filter(
+    ({ candidate }) =>
+      candidate.fieldId === "projectType" &&
+      domainForProjectType(candidate.proposedValue) === domain
+  );
+  if (typesOfDomain.length > 0) {
+    verified = verified.filter(
+      (entry) => entry.candidate.fieldId !== "projectType" || typesOfDomain.includes(entry)
+    );
+  }
 
   const items = labelVerifiedCandidates(verified);
   const fieldIds = getAllFieldIds();

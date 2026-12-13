@@ -447,6 +447,16 @@ export function detectDomainDetailCandidates(source, domainId) {
     idPrefix: `domain-${domain.id}`,
     detectorId: "domain-detail-detector",
   });
+  if (domain.id === "website") {
+    // "hamburger menu" or "navigation menu" is part of the layout, not a menu page.
+    return candidates.filter(
+      (c) =>
+        !(c.proposedValue === "Menu" &&
+          /\b(?:hamburger|navigation|nav|dropdown|drop-down|sidebar|side|mobile|top|main)\s+$/i.test(
+            source.text.slice(Math.max(0, c.start - 15), c.start)
+          ))
+    );
+  }
   if (domain.id !== "event" || source.acceptedForAnalysis === false) return candidates;
   const events = detectEventDetails(source);
   // A number of guests replaces the plain word "guests".

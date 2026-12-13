@@ -493,6 +493,8 @@ const APPROXIMATE_BEFORE_REGEX =
   /\b(?:around|approx(?:\.|imately)?|about|roughly|nearly|almost|circa|more or less|somewhere around|ballpark(?: of)?|estimated(?: at)?)\s*(?:of\s+)?$|~\s*$/i;
 const APPROXIMATE_AFTER_REGEX = /^(?:\s*(?:or so|-ish|ish|approx(?:\.|imately)?|more or less)\b)/i;
 
+const RATE_AFTER_REGEX =
+  /^\s*(?:per|\/|an?)\s*(?:word|hour|hr|page|post|minute|min|video|article|blog|reel|day|image|design|screen)\b/i;
 const PART_PAYMENT_BEFORE_REGEX =
   /\b(?:advance|deposit|upfront|up-front|token amount|booking amount|installments?|instalments?)\b[^.!?\n]{0,15}$/i;
 const PART_PAYMENT_AFTER_REGEX =
@@ -535,9 +537,15 @@ export function detectMoneyCandidates(source) {
     // "around 50k" or "50k or so" is an estimate, not a confirmed budget.
     const before = APPROXIMATE_BEFORE_REGEX.exec(matchingText.slice(0, match.start));
     const after = APPROXIMATE_AFTER_REGEX.exec(matchingText.slice(match.end));
-    const isApproximate = Boolean(before || after);
+    // "Rs 2 per word" is a rate, not the total budget.
+    const rate = RATE_AFTER_REGEX.exec(matchingText.slice(match.end));
+    const isApproximate = Boolean(before || after || rate);
     const start = before ? before.index : match.start;
-    const end = after ? match.end + after[0].length : match.end;
+    const end = after
+      ? match.end + after[0].length
+      : rate
+        ? match.end + rate[0].length
+        : match.end;
 
     return {
       candidateId:
