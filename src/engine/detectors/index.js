@@ -1,4 +1,5 @@
 import { CandidateSchema } from "../../shared/schemas.js";
+import { normaliseForMatching } from "../normalise.js";
 
 import { detectVagueCandidates } from "./vague.js";
 import { detectFeatureCandidates } from "./features.js";
@@ -75,6 +76,104 @@ function validateSource(source) {
   return true;
 }
 
+/**
+ * Find the character ranges of sentences that are questions.
+ *
+ * A sentence ends at ".", "!", a line break, or a "?" that is followed by
+ * whitespace or the end of the text. A "?" inside a statement, such as
+ * "(or less?)", does not end the sentence, so that statement is kept.
+ */
+export function findQuestionRanges(text) {
+  const ranges = [];
+  let sentenceStart = 0;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    const next = index + 1 < text.length ? text[index + 1] : "";
+
+    if (character === "?" && (next === "" || /\s/.test(next))) {
+      ranges.push({ start: sentenceStart, end: index + 1 });
+      sentenceStart = index + 1;
+    } else if (character === "." || character === "!" || character === "\n") {
+      // Keep decimals and names such as "Next.js" inside one sentence.
+      if (character === "." && next !== "" && !/\s/.test(next)) continue;
+      sentenceStart = index + 1;
+    }
+  }
+
+  return ranges;
+}
+
+function isInsideQuestion(candidate, questionRanges) {
+  return questionRanges.some(
+    (range) => candidate.start >= range.start && candidate.end <= range.end
+  );
+}
+
+// Phrases that contain a negative word but still state a requirement,
+// such as a deadline or budget limit.
+const NEGATION_EXCEPTIONS =
+  /\b(?:no|not)\s+(?:later|more|less|earlier|over|above|below)\s+than\b|\bnot\s+exceeding\b/g;
+
+const NEGATION_BEFORE =
+  /\b(?:no|not|never|without|don't|dont|do not|doesn't|does not|won't|will not|isn't|aren't)\b/;
+
+const NEGATION_AFTER =
+  /^[^,;.!?\n]{0,30}?\b(?:(?:is|are)\s+not|isn't|aren't)\s+(?:needed|required|necessary)\b/;
+
+// A technology mentioned only as something to leave behind.
+const REJECTED_TECH_BEFORE =
+  /(?:\b(?:migrate|migrating|move|moving|switch|switching)\s+(?:away\s+)?from|\bget\s+rid\s+of|\breplace|\b(?:previous|former|old)\b[^,;]*\bused|\bused\s+to\s+use)\s+$/;
+
+const REJECTED_TECH_AFTER =
+  /^[^.!?;\n]*\b(?:(?:move|moving|migrate|migrating|switch|switching)\s+away\s+from|get\s+rid\s+of|replace)\s+(?:it|that|this|them)\b/;
+
+function clauseStartBefore(text, position) {
+  let start = 0;
+  const boundary = /[,;.!?\n]|\bbut\b|\binstead\b/g;
+  let match;
+
+  while ((match = boundary.exec(text)) !== null && match.index < position) {
+    start = match.index + match[0].length;
+  }
+
+  return start;
+}
+
+/**
+ * True when a concrete candidate is stated as not wanted:
+ * "No login is needed", "We do not want a blog", "without hosting",
+ * or a technology the client wants to move away from.
+ */
+export function isNegatedOrRejected(candidate, matchingText) {
+  const clauseStart = clauseStartBefore(matchingText, candidate.start);
+  const before = matchingText
+    .slice(clauseStart, candidate.start)
+    .replace(NEGATION_EXCEPTIONS, " ");
+  const after = matchingText.slice(candidate.end);
+
+  if (NEGATION_BEFORE.test(before) || NEGATION_AFTER.test(after)) {
+    return true;
+  }
+
+  if (candidate.fieldId === "technologyAndHosting") {
+    const sentenceStart = Math.max(
+      matchingText.lastIndexOf(".", candidate.start - 1),
+      matchingText.lastIndexOf("\n", candidate.start - 1)
+    ) + 1;
+    const sentenceBefore = matchingText.slice(sentenceStart, candidate.start);
+
+    if (
+      REJECTED_TECH_BEFORE.test(sentenceBefore) ||
+      REJECTED_TECH_AFTER.test(after)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function validateCandidate(candidate, detector, source) {
   const parsed = CandidateSchema.safeParse(candidate);
 
@@ -141,6 +240,9 @@ export function runAllDetectors(source) {
 
   const candidates = [];
   const candidateIds = new Set();
+  // Questions ask for information; they are not client statements.
+  const questionRanges = findQuestionRanges(source.text);
+  const matchingText = normaliseForMatching(source.text);
 
   for (const detector of DETECTORS) {
     const detected = detector.detect(source);
@@ -160,6 +262,14 @@ export function runAllDetectors(source) {
         throw new Error(
           `Duplicate candidateId detected: ${validCandidate.candidateId}`
         );
+      }
+
+      if (
+        validCandidate.kind === "concrete" &&
+        (isInsideQuestion(validCandidate, questionRanges) ||
+          isNegatedOrRejected(validCandidate, matchingText))
+      ) {
+        continue;
       }
 
       candidateIds.add(validCandidate.candidateId);

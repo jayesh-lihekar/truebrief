@@ -95,23 +95,30 @@ const REVISION_REGEX = new RegExp(
 
 const SUPPORT_REGEX = new RegExp(
   `\\b(?:${NUMBER_WORDS}\\s+(?:days?|weeks?|months?|years?)\\s+` +
-  `(?:of\\s+)?(?:post[- ]launch\\s+)?(?:support|maintenance|bug\\s+fixes)|` +
+  `(?:of\\s+)?(?:post[- ]launch\\s+)?(?:support(?:\\s+and\\s+maintenance)?|maintenance|bug\\s+fixes)|` +
   `(?:support|maintenance|bug\\s+fixes)\\s+(?:for|during)\\s+` +
   `${NUMBER_WORDS}\\s*(?:days?|weeks?|months?|years?)|` +
   `(?:monthly|weekly|quarterly|annual|yearly)\\s+(?:website\\s+)?maintenance|` +
   `(?:post[- ]launch|ongoing|technical)\\s+support|` +
-  `support\\s+and\\s+maintenance|maintenance|bug\\s+fixes|support)\\b`,
+  `support\\s+(?:after|post)[- ]?launch|` +
+  // A bare "support" is not used: "must support mobile phones" is not a support plan.
+  `support\\s+and\\s+maintenance|maintenance|bug\\s+fixes)\\b`,
   "gi"
 );
 
 const DEFINITION_REGEXES = Object.freeze([
   /\b(?:definition\s+of\s+done|acceptance\s+criteria|sign(?:-|\s+)off\s+criteria)\s*(?::|is|are)?\s*[^.!?;\n]{3,180}/gi,
-  /\b(?:done|complete|completed|accepted|signed off)\s+(?:when|once|after)\s+[^.!?;\n]{3,180}/gi,
+  /\b(?:done|complete|completed|finished|accepted|signed off)\s+(?:when|once|after)\s+[^.!?;\n]{3,180}/gi,
+  /\bdone\s+means\s+[^.!?;\n]{3,180}/gi,
+  /\b(?:deployed|launched)\s+live\s+and\s+approved\s+by\s+(?:us|the\s+client)\b/gi,
 ]);
 
 const AUDIENCE_REGEXES = Object.freeze([
   /\b(?:target\s+audience|intended\s+audience|primary\s+audience|target\s+users?|intended\s+users?)\s*(?:(?:is|are)\s+|:\s*)[^.!?;\n]{2,100}/gi,
   /\b(?:designed\s+for|aimed\s+at|intended\s+for)\s+[^.!?;\n]{2,100}/gi,
+  // "website for young professionals": only a fixed list of people nouns,
+  // with at most two describing words and no possessive ("for my business").
+  /(?<=\b(?:website|web\s+site|site|app|application|store|shop|platform)\s+for\s+)(?!(?:my|our|your|their|his|her|its)\b)(?:[a-z-]+\s+){0,2}(?:professionals|students|parents|families|kids|children|teenagers|seniors|customers|shoppers|travell?ers|patients|freelancers|small\s+businesses|startups)\b/gi,
 ]);
 
 const COLOR_WORD =
@@ -133,8 +140,11 @@ const REGEX_DEFINITIONS = Object.freeze([
   { fieldId: "supportAndMaintenance", regex: SUPPORT_REGEX },
   { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[0] },
   { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[1] },
+  { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[2] },
+  { fieldId: "definitionOfDone", regex: DEFINITION_REGEXES[3] },
   { fieldId: "targetAudience", regex: AUDIENCE_REGEXES[0] },
   { fieldId: "targetAudience", regex: AUDIENCE_REGEXES[1], audiencePhrase: true },
+  { fieldId: "targetAudience", regex: AUDIENCE_REGEXES[2] },
   { fieldId: "designDirection", regex: COLOR_PALETTE_REGEX },
 ]);
 
@@ -185,7 +195,11 @@ function isLikelyAudiencePhrase(quote) {
   );
 }
 
-function collectAliasMatches(matchingText) {
+// Common English words that are only a technology when written with a
+// capital letter ("Build it with React", not "react quickly").
+const CAPITALISED_ONLY_ALIASES = new Set(["react", "angular"]);
+
+function collectAliasMatches(matchingText, originalText = matchingText) {
   const found = [];
 
   for (const definition of ALIAS_DEFINITIONS) {
@@ -194,6 +208,13 @@ function collectAliasMatches(matchingText) {
       const positions = findTermPositions(matchingText, normalizedAlias);
 
       for (const position of positions) {
+        if (
+          CAPITALISED_ONLY_ALIASES.has(normalizedAlias) &&
+          !/[A-Z]/.test(originalText[position.start])
+        ) {
+          continue;
+        }
+
         found.push({
           fieldId: definition.fieldId,
           proposedValue: definition.value,
@@ -320,7 +341,7 @@ export function detectProjectDetailsCandidates(source) {
   }
 
   const found = [
-    ...collectAliasMatches(matchingText),
+    ...collectAliasMatches(matchingText, source.text),
     ...collectRegexMatches(matchingText),
   ];
 

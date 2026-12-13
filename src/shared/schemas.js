@@ -12,13 +12,17 @@ import {
   QUESTION_PRIORITIES,
   REPLY_STATUSES,
   CHANGE_TYPES,
+  ITEM_SOURCES,
+  AI_FALLBACK_REASONS,
 } from "./constants.js";
 
 const IdentifierSchema = z.string().min(1).max(120);
 
+// Whitespace-only text is empty too (the normaliser rejects it as well).
 const NonEmptyTextSchema = z.string()
   .min(1, "Text cannot be empty.")
-  .max(MAX_INPUT_CHARS);
+  .max(MAX_INPUT_CHARS)
+  .refine((value) => value.trim().length > 0, "Text cannot be empty.");
 
 export const FieldIdSchema = z.enum(FIELD_IDS);
 export const RequirementLabelSchema = z.enum(REQUIREMENT_LABELS);
@@ -90,6 +94,7 @@ export const RequirementItemSchema = z.object({
   value: z.string().max(1000).nullable(),
   evidence: z.array(EvidenceSchema).default([]),
   notes: z.array(z.string().max(500)).default([]),
+  source: z.enum(ITEM_SOURCES).default("rules"),
 }).superRefine((item, context) => {
   if (item.label === "confirmed") {
     if (!item.value) {
@@ -214,6 +219,11 @@ export const AnalysisResultSchema = z.object({
 
   usedAI: z.boolean(),
 
+  aiUsed: z.boolean().default(false),
+  aiAccepted: z.number().int().nonnegative().default(0),
+  aiRejected: z.number().int().nonnegative().default(0),
+  fallbackReason: z.enum(AI_FALLBACK_REASONS).nullable().default(null),
+
   warnings: z.array(z.string().max(500)).default([]),
 }).superRefine((result, context) => {
   const fieldIds = result.items.map((item) => item.fieldId);
@@ -259,6 +269,22 @@ export const AnalysisResultSchema = z.object({
       code: "custom",
       path: ["usedAI"],
       message: "AI-assisted mode requires usedAI to be true.",
+    });
+  }
+
+  if (result.aiUsed !== result.usedAI) {
+    context.addIssue({
+      code: "custom",
+      path: ["aiUsed"],
+      message: "aiUsed must match usedAI.",
+    });
+  }
+
+  if (result.aiUsed && result.fallbackReason !== null) {
+    context.addIssue({
+      code: "custom",
+      path: ["fallbackReason"],
+      message: "A successful AI analysis cannot have a fallback reason.",
     });
   }
 
@@ -450,6 +476,19 @@ export const BriefStateSchema = z.object({
     });
   }
 });
+
+// What the AI may return. Positions are never accepted from the AI:
+// our verifier finds each quote in the request text itself.
+export const AiCandidateSchema = z.object({
+  fieldId: FieldIdSchema,
+  quote: z.string().min(1).max(500),
+  suggestedStatus: z.enum(["confirmed", "unclear"]),
+  note: z.string().max(200).optional(),
+}).strict();
+
+export const AiResponseSchema = z.object({
+  candidates: z.array(AiCandidateSchema).max(40),
+}).strict();
 
 export const AnalyzeInputSchema = z.object({
   requestText: NonEmptyTextSchema,

@@ -1,0 +1,107 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`export formats > Markdown output matches the snapshot 1`] = `
+"# Project brief: Business website
+
+Date: 2026-12-13  
+Version: 4
+
+## Requirements
+
+### Project Type
+
+**Business website**
+- "business website" (original request)
+
+### Pages and Scope
+
+**Home page, About page**
+- "home page" (original request)
+- "about page" (original request)
+
+### Features
+
+**To be confirmed**
+
+### Content and Assets
+
+**To be confirmed**
+
+### Design Direction
+
+**To be confirmed**
+
+### Deadline
+
+**2026-06-30**
+- "30 June 2026" (accepted reply)
+
+### Budget
+
+**INR 50000**
+- "₹50,000" (original request)
+
+### Technology and Hosting
+
+**To be confirmed**
+
+### Responsibilities
+
+**To be confirmed**
+
+### Definition of Done
+
+**To be confirmed**
+
+### Revision Policy
+
+**To be confirmed**
+
+### Target Audience
+
+**To be confirmed**
+
+### Support and Maintenance
+
+**To be confirmed**
+
+## Deliverables checklist
+
+- [ ] Include Project Type: Business website in the agreed project scope.
+- [ ] Include Pages and Scope: Home page, About page in the agreed project scope.
+- [ ] Include Deadline: 2026-06-30 in the agreed project scope.
+- [ ] Include Budget: INR 50000 in the agreed project scope.
+
+## Resolve before starting
+
+- [ ] Resolve Features before work begins.
+- [ ] Resolve Content and Assets before work begins.
+- [ ] Resolve Design Direction before work begins.
+- [ ] Resolve Technology and Hosting before work begins.
+- [ ] Resolve Responsibilities before work begins.
+- [ ] Resolve Definition of Done before work begins.
+- [ ] Resolve Revision Policy before work begins.
+- [ ] Resolve Target Audience before work begins.
+- [ ] Resolve Support and Maintenance before work begins.
+
+## Open questions
+
+1. What conditions will determine that the project is complete? (Definition of Done)
+2. Which specific features must be included? (Features)
+3. Who will provide the content, images, and other assets? (Content and Assets)
+4. Who will provide and manage each project resource? (Responsibilities)
+5. Can you share examples or references for the desired design? (Design Direction)
+6. Are there any required technologies or hosting preferences? (Technology and Hosting)
+7. How many revision rounds are expected? (Revision Policy)
+8. Who is the intended audience? (Target Audience)
+9. Is ongoing support or maintenance required? (Support and Maintenance)
+
+## Accepted client replies
+
+- Deadline: "The deadline is 30 June 2026."
+
+## Change history
+
+- Version 3: Deadline missing → confirmed (added)
+"
+`;
