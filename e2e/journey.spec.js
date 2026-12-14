@@ -76,7 +76,7 @@ test.describe("TrueBrief full journey", () => {
       mimeType: "image/png",
       buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     });
-    await expect(page.getByRole("alert")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole("alert").filter({ hasText: "Unsupported file" })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole("textbox", { name: "Client request text" })).toHaveValue("");
   });
 
