@@ -6,7 +6,7 @@ TrueBrief reads a client's project request, extracts 13 requirement fields and l
 
 Live site: https://truebrief-two.vercel.app (hosted on Vercel)
 
-Final report (Round 3): [`report/TrueBrief_Round3_Report.docx`](report/TrueBrief_Round3_Report.docx)
+Final report (Round 3): [PDF](report/TrueBrief_Round3_Report.pdf) · [Word](report/TrueBrief_Round3_Report.docx) · [Google Drive](https://drive.google.com/drive/folders/1cE86BUTR0up83oj_E7P6N5xGuSLm8QDF?usp=drive_link)
 
 ### Try it in one minute
 
