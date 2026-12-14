@@ -6,6 +6,17 @@ TrueBrief reads a client's project request, extracts 13 requirement fields and l
 
 Live site: https://truebrief-two.vercel.app (hosted on Vercel)
 
+Final report (Round 3): [`report/TrueBrief_Round3_Report.docx`](report/TrueBrief_Round3_Report.docx)
+
+### Try it in one minute
+
+1. Open the live site and paste:
+   `Hi, I'm Priya from Bloom Boutique. We need an e-commerce website to sell sarees with payment gateway, cart and WhatsApp chat. Budget is INR 80000. Actually budget is INR 1 lakh. We will send product photos. We want it live by next Friday and the design should look modern.`
+2. Click **Analyze Request**. All four statuses appear: the budget is Conflicting, "next Friday" and "modern" are Unclear.
+3. Open **Open Questions**, click **Send brief** and open the email draft in Gmail or copy it.
+4. Paste a client answer such as `Our final budget is INR 1 lakh and we need it live by 20 December 2026.`, then **Accept reply**. The brief updates.
+5. Export the brief as PDF, Word or Markdown.
+
 ---
 
 ## Requirements
@@ -96,12 +107,14 @@ The site can also run on Netlify (connect the repository, production branch `mai
 - **Request analysis** of up to 3,000 characters into 13 requirement fields.
 - **Four labels**:
   - Confirmed: a concrete value with verified quotes. Multi-value fields (pages, features, content, responsibilities, technology, design) list every value.
-  - Unclear: vague wording, several different values in one message, or an AI suggestion that still needs client confirmation.
+  - Unclear: vague wording ("modern", "ASAP"), approximate amounts and rates ("around 50k", "Rs 2 per word"), period deadlines ("next Friday", "by March 2027", "before Diwali"), or an AI suggestion that still needs client confirmation.
   - Missing: nothing found.
-  - Conflicting: different values from different sources (for example the request and an accepted reply), shown with both quotes.
+  - Conflicting: two different values for the same field, in one message or between the request and an accepted reply, shown with both quotes.
 - **Exact evidence**: every quote is checked against the source text at its character positions.
 - **Statements that are not requirements are ignored**: questions, negations ("No login is needed") and technology the client wants to leave.
+- **Industry-aware analysis**: website, mobile app, software, video, graphic design, digital marketing, content writing, event management, consulting or general. Each industry has its own field labels and questions.
 - **Brief, deliverables checklist and up to 10 ranked questions.**
+- **Send brief**: turns the top 5 open questions into an email draft (formal or friendly) with your contact details. Open it in your email app or Gmail, or copy it; you always send it yourself. Sent questions are marked "Sent – waiting for answer".
 - **Client reply workflow**: replies stay pending until accepted or rejected; accepting a reply for one field changes only that field.
 - **AI assist (optional)**: an **AI assist** switch appears when the server has a key. The AI (Groq on the live site, or Gemini) may suggest items, but every suggestion must pass the exact-quote verifier and can never make a field Confirmed by itself. Any AI failure falls back to rules-only.
 - **Document upload**: the **Upload file** button (or drag-and-drop onto the request box) turns TXT, PDF and DOCX up to 2 MB into text for review before analysis.
@@ -171,7 +184,7 @@ docs/               contract, ownership and round notes
 - The rules engine is English-focused and conservative; it prefers Missing over a wrong Confirmed (for example "We do not have a logo, please design one" drops "logo").
 - AI assist needs a Groq or Gemini key and network access; it only fills Unclear suggestions and never confirms a field. Free AI plans have rate limits; when a limit is hit the result falls back to rules-only.
 - Scanned PDFs (images without text) are not read; there is no OCR.
-- The upload, AI toggle and export features are available in the backend; their buttons in the interface are listed in `docs/round3-frontend-handoff.md`.
+- Detection is mainly English with some Hinglish phrases; a monthly amount with no currency or "budget" word is not detected as the budget.
 
 More detail: `docs/round3-notes.md`.
 
